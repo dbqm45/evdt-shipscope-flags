@@ -72,8 +72,11 @@ Po każdym pushu na `main` workflow `Release` (`.github/workflows/release.yml`):
 3. **Weryfikuje** ten commit: uruchamia cały workflow `CI` (format, lint, typecheck, testy, build, audyt). Dzieje się
    to przy każdym pushu na `main`, z nową wersją lub bez: to jedyne uruchomienie testów na `main` (na PR-ach `CI`
    działa samodzielnie).
-4. **Taguje** `vX.Y.Z` (tag z adnotacją) na commicie wydania, tylko jeśli weryfikacja przeszła.
-5. **Tworzy GitHub Release** `vX.Y.Z` z wpisem z changeloga (`node scripts/release-notes.mjs X.Y.Z`) w tym samym jobie
+4. **Publikuje obrazy** `api`, `web` i `migrate` tego commitu w GitHub Container Registry jako
+   `ghcr.io/dbqm45/evdt-shipscope-flags/<cel>` (`:latest`, `:sha-<commit>`, a przy nowej wersji `:X.Y.Z`), tylko jeśli
+   weryfikacja przeszła (jej job `docker` sprawdził obrazy z tego samego commitu). Z nich korzysta `dbqm45/di-deploy`.
+5. **Taguje** `vX.Y.Z` (tag z adnotacją) na commicie wydania, tylko jeśli weryfikacja przeszła.
+6. **Tworzy GitHub Release** `vX.Y.Z` z wpisem z changeloga (`node scripts/release-notes.mjs X.Y.Z`) w tym samym jobie
    co tag. Istniejące wydanie zostaje bez zmian; brakujące (np. gdy przebieg padł po otagowaniu) tworzy ręczne
    _Run workflow_.
 

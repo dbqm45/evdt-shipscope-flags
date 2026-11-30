@@ -8,7 +8,9 @@ name: Release
 #      0.1.0) is released as is.
 #   2. verify: the whole CI workflow (ci.yml) on that exact commit. It runs on every push, released or not: it is the
 #      only test run on main.
-#   3. publish: the annotated git tag vX.Y.Z on that commit, only if verify passed, and a GitHub Release with its
+#   3. image: the api, web and migrate images of that commit pushed to ghcr.io/dbqm45/evdt-shipscope-flags/<target>
+#      (:latest, :sha-<commit>, and :X.Y.Z for a new version), for hosts that run containers (dbqm45/di-deploy).
+#   4. publish: the annotated git tag vX.Y.Z on that commit, only if verify passed, and a GitHub Release with its
 #      CHANGELOG.md entry.
 on:
   push:
@@ -94,6 +96,47 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
+
+  # The three container images (api, web, migrate) of every commit on main whose CI passed — verify's docker job
+  # smoke-tested images built from this same commit (sign-in, the API, the dashboard's headers) — pushed to GitHub
+  # Container Registry as ghcr.io/dbqm45/evdt-shipscope-flags/<target> :latest and :sha-<commit>, and :X.Y.Z for a new
+  # version. Plain docker commands, no third-party actions; dbqm45/di-deploy runs these images.
+  image:
+    needs: [prepare, verify]
+    if: needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SHA: ${{ needs.prepare.outputs.sha }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NEW: ${{ needs.prepare.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Build and push api, web and migrate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tags="latest sha-$SHA"
+          [ "$NEW" = true ] && tags="$tags $VERSION"
+          for target in api web migrate; do
+            docker build --target "$target" --tag "release-control-$target:candidate" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --label "org.opencontainers.image.version=$VERSION" .
+            for tag in $tags; do
+              docker tag "release-control-$target:candidate" "$image/$target:$tag"
+              docker push --quiet "$image/$target:$tag"
+              echo "pushed $image/$target:$tag"
+            done
+          done
 
   # A released version is never moved or re-used (SemVer rule 3): the tag is created once, on the commit whose CI
   # passed. Then the GitHub Release of that version, with its CHANGELOG.md entry as notes. A release that is missing
