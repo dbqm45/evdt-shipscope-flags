@@ -3,6 +3,12 @@
 Notable changes to ShipScope Flags, newest first. Versions follow [Semantic Versioning](https://semver.org/) and are
 released automatically from [Conventional Commits](https://www.conventionalcommits.org/) (see `RELEASING.md`).
 
+## [0.7.7] - 2026-12-01
+
+### Added
+
+- **api:** read roles per organization from the suite token (#10)
+
 ## [0.7.6] - 2026-11-25
 
 ### Added
