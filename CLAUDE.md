@@ -43,8 +43,8 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
   `docker/keycloak/shipscope-realm.json`; users `a.kowalska`/`m.chen`/`j.novak` = admin/editor/viewer, password
   `shipscope`); `.env.example` points the API at it. Or the suite's identity service instead (`dbqm45/di-identity`,
   realm `suite`, also on port 8180, so do not start both): the settings are in `.env.example`; a person signs in only
-  with the role `di-release-control:<role>` and, with `OIDC_ORGANIZATION`, as a member of that organization (else
-  `?login_error=no-role` or `not-member`). Keycloak asks for the username first and the password on a second page.
+  as a member of `OIDC_ORGANIZATION` with a role of the client `di-release-control` there
+  (`organization.<alias>.resource_access.di-release-control.roles`; else `?login_error=not-member` or `no-role`). Keycloak asks for the username first and the password on a second page.
 - Database: `docker compose up -d db` (PostgreSQL on `127.0.0.1:5432`, plus the test database), then
   `npm run db:deploy` (migrations) and, after `npm run build`, `npm run db:seed` (demo data into an empty database).
 - Install: `npm ci` in the repository root, once for all workspaces (never in `frontend/`).
