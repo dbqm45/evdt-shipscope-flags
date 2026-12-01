@@ -10,8 +10,8 @@ Priorytety: **P0** — blokuje uruchomienie lub stanowi lukę bezpieczeństwa; *
 | --- | --- |
 | Build backendu (`npm run build`) | ✅ (naprawione — wcześniej `sync:shared` nie znajdował `frontend/src/data/mock.ts`) |
 | Build frontendu (`npm run build`) | ✅ (naprawione — wcześniej `TS2307: Cannot find module '../data/mock'`) |
-| Testy backendu (`vitest`, unit + e2e) | ✅ przechodzą, ale testują wyłącznie szablonowe „Hello World!” |
-| Testy frontendu | ❌ brak test runnera |
+| Testy backendu (`vitest`, unit + e2e) | ✅ unit i e2e na prawdziwym PostgreSQL (reguły, `FlagsService`, logowanie, SDK) |
+| Testy frontendu | ✅ Vitest + React Testing Library (`frontend/src/**/*.test.ts(x)`) |
 | Typecheck backendu (`strict: true`) | ✅ |
 | Typecheck frontendu | ✅ `strict: true` (włączone) |
 | Lint (oxlint) | ✅ backend i frontend czysto |
