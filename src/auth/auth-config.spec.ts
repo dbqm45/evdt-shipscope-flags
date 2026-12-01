@@ -1,4 +1,4 @@
-import { authConfig, authWarnings, refusalFromClaims, roleFromClaims, userFromClaims } from "./auth-config.js";
+import { authConfig, authWarnings, withOrganizationScope, refusalFromClaims, roleFromClaims, userFromClaims } from "./auth-config.js";
 import { cookie, cookieNames, readCookie } from "./sessions.js";
 
 const env = {
@@ -144,6 +144,54 @@ describe("the Delivery Intelligence Suite identity service", () => {
     };
     expect(userFromClaims(idToken, suite)).toEqual({ username: "ola.test", name: "Ola Test", email: undefined, role: "editor" });
     expect(refusalFromClaims({ ...idToken, organization: undefined }, suite)).toBe("not-member");
+  });
+
+  it("asks for organization:* when an organization is set, and only then", () => {
+    expect(suite.scopes).toBe("openid profile email organization:*");
+    expect(authConfig({ ...env, OIDC_ORGANIZATION: "acme", OIDC_SCOPES: "openid profile" }).scopes).toBe("openid profile organization:*");
+    expect(authConfig(env).scopes).toBe("openid profile email");
+    expect(authConfig({ ...env, OIDC_SCOPES: "openid profile" }).scopes).toBe("openid profile");
+    // Never together with an organization scope already asked for: organization:<alias> with organization:* is invalid_scope.
+    expect(withOrganizationScope("openid  organization:acme")).toBe("openid organization:acme");
+    expect(withOrganizationScope("openid organization:*")).toBe("openid organization:*");
+  });
+
+  describe("roles per organization (the claim as an object keyed by alias)", () => {
+    const orgRoles = (roles: unknown) => ({ resource_access: { "di-release-control": { roles } }, groups: [] });
+    // After the switch the plain resource_access no longer has the application's roles.
+    const perOrg = (organization: unknown) => ({ ...claims([]), resource_access: { account: { roles: ["view-profile"] } }, organization });
+
+    it("takes the roles of the configured organization", () => {
+      expect(roleFromClaims(perOrg({ acme: orgRoles(["editor"]) }), suite)).toBe("editor");
+      expect(refusalFromClaims(perOrg({ acme: orgRoles(["viewer"]) }), suite)).toBeNull();
+      // The nested roles win over the plain ones while both exist.
+      expect(roleFromClaims({ ...claims(["admin"]), organization: { acme: orgRoles(["viewer"]) } }, suite)).toBe("viewer");
+    });
+
+    it("never takes the roles another organization gives", () => {
+      expect(roleFromClaims(perOrg({ globex: orgRoles(["admin"]) }), suite)).toBeNull();
+      expect(refusalFromClaims(perOrg({ globex: orgRoles(["admin"]) }), suite)).toBe("not-member");
+      expect(roleFromClaims(perOrg({ acme: { groups: [] }, globex: orgRoles(["admin"]) }), suite)).toBeNull();
+      expect(refusalFromClaims(perOrg({ acme: { groups: [] }, globex: orgRoles(["admin"]) }), suite)).toBe("no-role");
+    });
+
+    it("signs in a person in two organizations with the role of this one", () => {
+      const both = perOrg({ globex: orgRoles(["admin"]), acme: orgRoles(["viewer"]) });
+      expect(userFromClaims(both, suite)).toMatchObject({ username: "ola@acme.com", role: "viewer" });
+      // Today's realm with organization:*: a list of both aliases and the realm-wide roles.
+      expect(roleFromClaims(claims(["editor"], ["globex", "acme"]), suite)).toBe("editor");
+    });
+
+    it("falls back to the plain roles claim during the transition, and checks shapes", () => {
+      // A membership without roles yet, or an empty or malformed roles list: the plain resource_access as today.
+      expect(roleFromClaims({ ...claims(["editor"]), organization: { acme: { groups: [] } } }, suite)).toBe("editor");
+      expect(roleFromClaims({ ...claims(["editor"]), organization: { acme: orgRoles([]) } }, suite)).toBe("editor");
+      expect(roleFromClaims({ ...claims(["editor"]), organization: { acme: orgRoles("admin-ish") } }, suite)).toBe("editor");
+      expect(roleFromClaims({ ...claims(["editor"]), organization: { acme: "admin" } }, suite)).toBe("editor");
+      expect(roleFromClaims({ ...claims(["editor"]), organization: { acme: orgRoles([1, "viewer", null]) } }, suite)).toBe("viewer");
+      // Keys every object has are not memberships.
+      expect(refusalFromClaims(perOrg({}), authConfig({ ...env, OIDC_ORGANIZATION: "constructor" }))).toBe("not-member");
+    });
   });
 });
 
