@@ -99,7 +99,7 @@ Niezależny przegląd `src/auth/`, strażnika uprawnień, konfiguracji nginx i e
 
 ### Testy
 
-- [x] _(zrobione: reguły w testach frontendu, `FlagsService` i e2e na PostgreSQL; brak jeszcze e2e z ustawionym `SDK_TOKEN`)_ **Testy nie pokrywają logiki biznesowej.** Istnieją tylko szablonowe `app.controller.spec.ts` i `test/app.e2e-spec.ts` (`GET /` → „Hello World!”). Do dodania:
+- [x] _(zrobione: reguły w testach frontendu, `FlagsService` i e2e na PostgreSQL, także z ustawionym `SDK_TOKEN`: `test/app.e2e-spec.ts`, `hardening`, `sdk-openapi`)_ **Testy nie pokrywają logiki biznesowej.** Istnieją tylko szablonowe `app.controller.spec.ts` i `test/app.e2e-spec.ts` (`GET /` → „Hello World!”). Do dodania:
   - unit testy `rules.ts` / `businessLogic.ts`: `canEnable`, `canDisable`, `canRetire`, `buildTimeIssues`, `isStaleCandidate`, `lifecycleStage` (z `vi.useFakeTimers()` dla dat);
   - unit testy `FlagsService` (blokada promocji zapisuje `promotion-blocked` w audycie, idempotentny toggle, `evaluate` z nieznanym serwisem → 404);
   - e2e dla `/api/flags`, `/api/sdk/flags` (z tokenem i bez), `PATCH` (409 przy naruszeniu kolejności);
