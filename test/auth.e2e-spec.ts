@@ -168,9 +168,10 @@ describe("sign-in and roles (e2e)", () => {
     const oidc = app.get((await import("../src/auth/oidc.js")).OidcClient);
     oidc.config.organization = "acme";
     try {
+      // The roles per organization, as the suite gives them.
       const admin = { realm_access: { roles: ["shipscope-admin"] } };
-      expect(await login({ ...admin, organization: ["globex"] })).toEqual({ location: "http://flags.test/?login_error=not-member", session: undefined });
-      expect((await login({ ...admin, organization: ["acme"] })).session).toBeDefined();
+      expect(await login({ organization: { globex: admin } })).toEqual({ location: "http://flags.test/?login_error=not-member", session: undefined });
+      expect((await login({ organization: { acme: admin } })).session).toBeDefined();
     } finally {
       delete oidc.config.organization;
     }

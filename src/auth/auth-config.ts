@@ -19,7 +19,7 @@ export interface AuthConfig {
   scopes: string;
   /** Allows http:// for the provider: only for a local test provider (docker compose). */
   allowHttp: boolean;
-  /** Claim holding the user's roles or groups; a dotted path such as "realm_access.roles" reaches into objects. */
+  /** Claim holding the user's roles or groups; a dotted path such as "realm_access.roles" reaches into objects. With an organization, read inside its entry of the organization claim. */
   rolesClaim: string;
   adminRoles: string[];
   editorRoles: string[];
@@ -33,7 +33,8 @@ export interface AuthConfig {
   organization?: string;
   /**
    * Claim with the user's organizations (a dotted path; default "organization", as the suite identity service names it):
-   * a list of aliases, or an object keyed by alias whose entries may carry the roles in that organization.
+   * a list of aliases, or an object keyed by alias whose entries carry the roles in that organization. With an
+   * organization set, roles come only from that organization's entry (see rolesFromClaims).
    */
   organizationClaim: string;
   sessionTtlMs: number;
@@ -127,23 +128,20 @@ function organizationAliases(claims: Record<string, unknown>, path: string): str
 }
 
 /**
- * The user's roles. With an organization set and the organization claim an object keyed by alias, the roles of that
- * organization only: the roles claim path (e.g. resource_access.di-release-control.roles) read inside
- * organization[<alias>], when it is a list with at least one role. Otherwise (a provider without roles per organization, or the
- * suite before it moves to them) the roles claim as before. Never the roles of another organization.
+ * The user's roles. With an organization set (the suite identity service), only the roles of that organization: the
+ * roles claim path (e.g. resource_access.di-release-control.roles) read inside organization[<alias>] of the claim as an
+ * object keyed by alias; the plain roles claim is never read then, and a claim that is a list of aliases gives no roles.
+ * Never the roles of another organization. Without an organization (a generic provider), the plain roles claim.
  */
 function rolesFromClaims(
   claims: Record<string, unknown>,
   config: Pick<AuthConfig, "rolesClaim"> & Partial<Pick<AuthConfig, "organization" | "organizationClaim">>,
 ): string[] {
-  if (config.organization) {
-    const organizations = claimAt(claims, config.organizationClaim ?? "organization");
-    const entry = isRecord(organizations) && Object.hasOwn(organizations, config.organization) ? organizations[config.organization] : undefined;
-    const value = isRecord(entry) ? claimAt(entry, config.rolesClaim) : undefined;
-    const nested = Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-    if (nested.length) return nested;
-  }
-  return claimValues(claims, config.rolesClaim);
+  if (!config.organization) return claimValues(claims, config.rolesClaim);
+  const organizations = claimAt(claims, config.organizationClaim ?? "organization");
+  const entry = isRecord(organizations) && Object.hasOwn(organizations, config.organization) ? organizations[config.organization] : undefined;
+  const value = isRecord(entry) ? claimAt(entry, config.rolesClaim) : undefined;
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
 /** Settings that work but are risky outside a local test setup; main.ts logs them at start-up. */
