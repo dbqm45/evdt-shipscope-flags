@@ -15,6 +15,7 @@ export interface AuthConfig {
   discoveryUrl?: URL;
   clientId: string;
   clientSecret: string;
+  /** Scopes asked for at sign-in; with an organization, "organization:*" is added (see withOrganizationScope). */
   scopes: string;
   /** Allows http:// for the provider: only for a local test provider (docker compose). */
   allowHttp: boolean;
@@ -30,7 +31,10 @@ export interface AuthConfig {
    * organization's flags the user may see.
    */
   organization?: string;
-  /** Claim listing the user's organizations (a dotted path; default "organization", as the suite identity service names it). */
+  /**
+   * Claim with the user's organizations (a dotted path; default "organization", as the suite identity service names it):
+   * a list of aliases, or an object keyed by alias whose entries may carry the roles in that organization.
+   */
   organizationClaim: string;
   sessionTtlMs: number;
 }
@@ -53,6 +57,17 @@ function url(name: string, raw: string | undefined): URL {
   throw new Error(`${name} must be an http(s) URL, not "${raw ?? ""}".`);
 }
 
+/**
+ * The scopes with "organization:*" added: the suite identity service puts the organization claim into the token for a
+ * person in several organizations only when asked for, and "organization:*" works with both of its shapes (a list of
+ * aliases today, an object with the roles per organization later). Left as is when the scopes already ask for an
+ * organization scope: "organization:<alias>" together with "organization:*" is an invalid_scope.
+ */
+export function withOrganizationScope(scopes: string): string {
+  const parts = scopes.split(/\s+/).filter(Boolean);
+  return parts.some((s) => s === "organization" || s.startsWith("organization:")) ? parts.join(" ") : [...parts, "organization:*"].join(" ");
+}
+
 /** The sign-in settings from the environment. Throws a readable error on a missing or malformed one. */
 export function authConfig(env = process.env): AuthConfig {
   const missing = ["APP_URL", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"].filter((name) => !env[name]?.trim());
@@ -69,30 +84,66 @@ export function authConfig(env = process.env): AuthConfig {
   const hours = Number(env.SESSION_TTL_HOURS?.trim() || 12);
   if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30)
     throw new Error(`SESSION_TTL_HOURS must be a number of hours between 0 and 720, not "${env.SESSION_TTL_HOURS}".`);
+  const organization = env.OIDC_ORGANIZATION?.trim() || undefined;
+  const scopes = env.OIDC_SCOPES?.trim() || "openid profile email";
   return {
     appUrl,
     issuer: env.OIDC_ISSUER!.trim(),
     discoveryUrl,
     clientId: env.OIDC_CLIENT_ID!.trim(),
     clientSecret: env.OIDC_CLIENT_SECRET!.trim(),
-    scopes: env.OIDC_SCOPES?.trim() || "openid profile email",
+    scopes: organization ? withOrganizationScope(scopes) : scopes,
     allowHttp,
     rolesClaim: env.OIDC_ROLES_CLAIM?.trim() || "roles",
     adminRoles: list(env.OIDC_ADMIN_ROLES, ["shipscope-admin"]),
     editorRoles: list(env.OIDC_EDITOR_ROLES, ["shipscope-editor"]),
     viewerRoles: list(env.OIDC_VIEWER_ROLES, []),
-    ...(env.OIDC_ORGANIZATION?.trim() ? { organization: env.OIDC_ORGANIZATION.trim() } : {}),
+    ...(organization ? { organization } : {}),
     organizationClaim: env.OIDC_ORGANIZATION_CLAIM?.trim() || "organization",
     sessionTtlMs: hours * 60 * 60 * 1000,
   };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+
+/** The value at a dotted path, reading only an object's own keys. */
+function claimAt(claims: unknown, path: string): unknown {
+  let value: unknown = claims;
+  for (const part of path.split(".")) value = isRecord(value) && Object.hasOwn(value, part) ? value[part] : undefined;
+  return value;
+}
+
 /** The values of a claim given by a dotted path; a single string counts as one value. */
 function claimValues(claims: Record<string, unknown>, path: string): string[] {
-  let value: unknown = claims;
-  for (const part of path.split(".")) value = value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined;
+  const value = claimAt(claims, path);
   if (typeof value === "string") return [value];
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+/** The user's organization aliases: the claim as a list (or one string), or the keys of the claim as an object. */
+function organizationAliases(claims: Record<string, unknown>, path: string): string[] {
+  const value = claimAt(claims, path);
+  return isRecord(value) ? Object.keys(value) : claimValues(claims, path);
+}
+
+/**
+ * The user's roles. With an organization set and the organization claim an object keyed by alias, the roles of that
+ * organization only: the roles claim path (e.g. resource_access.di-release-control.roles) read inside
+ * organization[<alias>], when it is a list with at least one role. Otherwise (a provider without roles per organization, or the
+ * suite before it moves to them) the roles claim as before. Never the roles of another organization.
+ */
+function rolesFromClaims(
+  claims: Record<string, unknown>,
+  config: Pick<AuthConfig, "rolesClaim"> & Partial<Pick<AuthConfig, "organization" | "organizationClaim">>,
+): string[] {
+  if (config.organization) {
+    const organizations = claimAt(claims, config.organizationClaim ?? "organization");
+    const entry = isRecord(organizations) && Object.hasOwn(organizations, config.organization) ? organizations[config.organization] : undefined;
+    const value = isRecord(entry) ? claimAt(entry, config.rolesClaim) : undefined;
+    const nested = Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+    if (nested.length) return nested;
+  }
+  return claimValues(claims, config.rolesClaim);
 }
 
 /** Settings that work but are risky outside a local test setup; main.ts logs them at start-up. */
@@ -117,8 +168,8 @@ export function roleFromClaims(
   claims: Record<string, unknown>,
   config: Pick<AuthConfig, "rolesClaim" | "adminRoles" | "editorRoles" | "viewerRoles"> & Partial<Pick<AuthConfig, "organization" | "organizationClaim">>,
 ): Role | null {
-  if (config.organization && !claimValues(claims, config.organizationClaim ?? "organization").includes(config.organization)) return null;
-  const roles = new Set(claimValues(claims, config.rolesClaim));
+  if (config.organization && !organizationAliases(claims, config.organizationClaim ?? "organization").includes(config.organization)) return null;
+  const roles = new Set(rolesFromClaims(claims, config));
   if (config.adminRoles.some((r) => roles.has(r))) return "admin";
   if (config.editorRoles.some((r) => roles.has(r))) return "editor";
   if (config.viewerRoles.length === 0 || config.viewerRoles.some((r) => roles.has(r))) return "viewer";
@@ -130,7 +181,7 @@ export type SignInRefusal = "not-member" | "no-role";
 
 /** Why the claims keep the user out, or null when they let the user in (see roleFromClaims). */
 export function refusalFromClaims(claims: Record<string, unknown>, config: Parameters<typeof roleFromClaims>[1]): SignInRefusal | null {
-  if (config.organization && !claimValues(claims, config.organizationClaim ?? "organization").includes(config.organization)) return "not-member";
+  if (config.organization && !organizationAliases(claims, config.organizationClaim ?? "organization").includes(config.organization)) return "not-member";
   return roleFromClaims(claims, config) ? null : "no-role";
 }
 
