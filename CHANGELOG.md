@@ -3,6 +3,12 @@
 Notable changes to ShipScope Flags, newest first. Versions follow [Semantic Versioning](https://semver.org/) and are
 released automatically from [Conventional Commits](https://www.conventionalcommits.org/) (see `RELEASING.md`).
 
+## [0.7.9] - 2026-12-11
+
+### Added
+
+- **frontend:** add the suite's app switcher menu (#14)
+
 ## [0.7.8] - 2026-12-01
 
 ### Added
