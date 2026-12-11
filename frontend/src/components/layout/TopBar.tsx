@@ -5,6 +5,7 @@ import { RoleSwitcher } from "../common/RoleSwitcher";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { IconBolt, IconLogOut } from "../icons";
 import { NavTabs } from "./NavTabs";
+import { SuiteSwitcher } from "./SuiteSwitcher";
 
 export function TopBar({ onLogout }: { onLogout: () => void }) {
   const { flags, user, role, currentUser, staleThresholdDays } = useStore();
@@ -37,6 +38,8 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
         <div className="flex items-center gap-4">
           {/* Demo mode only; a signed-in user's role comes from the identity provider. */}
           {!user && <RoleSwitcher />}
+          {/* The suite's app switcher, for a person signed in through the suite's identity service. */}
+          <SuiteSwitcher enabled={!!user && !user.breakGlass} />
           <div className="flex items-center gap-2.5 border-l border-ink-600 pl-4">
             <span
               className="text-shell flex h-8 w-8 items-center justify-center rounded-full border border-ink-500 bg-ink-800 text-[11px] font-semibold text-mist-300"

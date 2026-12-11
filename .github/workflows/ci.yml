@@ -92,6 +92,8 @@ jobs:
           }
       - name: Release tooling tests
         run: npm run test:scripts
+      - name: The suite's look matches its pin (scripts/design-pin.json)
+        run: node scripts/sync-design.mjs check
       - name: Reference SDK client tests
         run: npm run test:sdk
       - run: npm run build

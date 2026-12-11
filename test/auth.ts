@@ -9,11 +9,16 @@ import { hashToken } from "../src/flags/sdk-auth.js";
 import type { PrismaClient } from "../src/generated/prisma/client.js";
 
 /** A session for `username` with `role`, as a sign-in through the provider would leave it; returns the Cookie header. */
-export async function signIn(prisma: PrismaClient, role: Role, username = `e2e-${role}`): Promise<string> {
+export async function signIn(
+  prisma: PrismaClient,
+  role: Role,
+  username = `e2e-${role}`,
+  extra: { subject?: string; breakGlass?: boolean } = {},
+): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   await prisma.session.create({
-    data: { id: hashToken(token), username, name: username, role, createdAt: now, expiresAt: new Date(now.getTime() + 60 * 60_000) },
+    data: { id: hashToken(token), username, name: username, role, ...extra, createdAt: now, expiresAt: new Date(now.getTime() + 60 * 60_000) },
   });
   return `${SESSION_COOKIE}=${token}`;
 }

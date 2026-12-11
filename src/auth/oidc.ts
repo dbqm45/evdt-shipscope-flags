@@ -55,7 +55,10 @@ export class OidcClient {
    * audience, expiry, nonce). Returns no user, with the reason, for a user the role or organization settings do not
    * let in; throws when anything fails.
    */
-  async finishLogin(callbackUrl: URL, checks: LoginChecks): Promise<{ user: SignedInUser | null; refusal?: SignInRefusal; idToken?: string }> {
+  async finishLogin(
+    callbackUrl: URL,
+    checks: LoginChecks,
+  ): Promise<{ user: SignedInUser | null; refusal?: SignInRefusal; idToken?: string; subject?: string }> {
     const provider = await this.discover();
     const tokens = await client.authorizationCodeGrant(provider, callbackUrl, {
       pkceCodeVerifier: checks.verifier,
@@ -65,7 +68,9 @@ export class OidcClient {
     });
     const claims = tokens.claims() as Record<string, unknown>;
     const user = userFromClaims(claims, this.config);
-    return user ? { user, idToken: tokens.id_token } : { user, refusal: refusalFromClaims(claims, this.config) ?? "no-role" };
+    return user
+      ? { user, idToken: tokens.id_token, ...(typeof claims.sub === "string" && claims.sub ? { subject: claims.sub } : {}) }
+      : { user, refusal: refusalFromClaims(claims, this.config) ?? "no-role" };
   }
 
   /** The provider's sign-out page (back to the dashboard afterwards), or the dashboard when the provider has none. */

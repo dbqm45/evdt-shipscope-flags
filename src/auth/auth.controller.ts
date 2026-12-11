@@ -20,6 +20,7 @@ import { BREAK_GLASS_SESSION_MS, BREAK_GLASS_USERNAME, breakGlassHash, verifyBre
 import { CSRF_HEADER, CSRF_VALUE, CurrentUser, Public } from "./auth.guard.js";
 import { OidcClient, type LoginChecks } from "./oidc.js";
 import { cookie, readCookie, Sessions } from "./sessions.js";
+import { SuiteApps } from "./suite-apps.js";
 
 const LOGIN_TTL_SECONDS = 10 * 60;
 
@@ -65,6 +66,7 @@ export class AuthController {
     private readonly oidc: OidcClient,
     private readonly sessions: Sessions,
     private readonly flags: FlagsService,
+    private readonly suiteApps: SuiteApps,
   ) {}
 
   private loginCookie(value: string, maxAgeSeconds: number) {
@@ -105,10 +107,10 @@ export class AuthController {
     callbackUrl.search = new URL(req.originalUrl, callbackUrl).search;
     if (callbackUrl.searchParams.has("error")) return this.backToApp(res, "denied");
     try {
-      const { user, refusal, idToken } = await this.oidc.finishLogin(callbackUrl, checks);
+      const { user, refusal, idToken, subject } = await this.oidc.finishLogin(callbackUrl, checks);
       if (!user) return this.backToApp(res, refusal ?? "no-role");
       const config = this.oidc.config;
-      const token = await this.sessions.create(user, idToken, config.sessionTtlMs);
+      const token = await this.sessions.create(user, idToken, config.sessionTtlMs, new Date(), subject);
       res.append("Set-Cookie", this.sessions.sessionCookie(token, Math.floor(config.sessionTtlMs / 1000)));
       this.logger.log(`${user.username} signed in as ${user.role}`);
       this.backToApp(res);
@@ -170,6 +172,19 @@ export class AuthController {
     const idToken = await this.sessions.end(this.sessions.tokenOf(req.headers.cookie));
     res.append("Set-Cookie", this.sessions.sessionCookie("", 0));
     return { logoutUrl: await this.oidc.logoutUrl(idToken) };
+  }
+
+  /**
+   * The suite's app switcher (di-contract 0.38.0): the signed-in person's applications in OIDC_ORGANIZATION, from the
+   * suite's identity service, or { apps: null } when there is no menu to show (no organization set, a break-glass or
+   * older session, not a member, or the identity service failed). 401 when nobody is signed in.
+   */
+  @Get("suite/apps")
+  async suiteAppsOf(@Req() req: Request, @Res({ passthrough: true }) res: Response, @CurrentUser() user: SignedInUser) {
+    res.setHeader("Cache-Control", "no-store");
+    const subject = user.breakGlass ? null : await this.sessions.suiteSubject(this.sessions.tokenOf(req.headers.cookie));
+    const list = subject ? await this.suiteApps.forPerson(subject) : null;
+    return list ? { organization: list.organization, current: this.oidc.config.clientId, apps: list.applications } : { apps: null };
   }
 
   /** The signed-in user (401 when nobody is). */
