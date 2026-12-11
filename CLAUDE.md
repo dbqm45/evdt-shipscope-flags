@@ -64,7 +64,7 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 | Path                                                | What                                                                                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `src/main.ts`, `src/app.module.ts`, `src/app.setup.ts` | Nest bootstrap; global prefix `api`, `helmet`, `trust proxy` (`TRUST_PROXY`); `app.setup.ts` is shared with the e2e tests |
-| `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`), `break-glass.ts` (scrypt hash check) |
+| `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`, `/suite/apps`), `break-glass.ts` (scrypt hash check), `suite-apps.ts` (the suite's app switcher, below) |
 | `src/health/health.controller.ts`                   | `GET /api/health`: 200 when the database answers, else 503 (Docker healthcheck)              |
 | `src/rate-limit.ts`                                 | rate limits per client address and route (`@nestjs/throttler`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_SDK_PER_MINUTE`); `@SdkRoute()` marks the consumer route; `@StrictLimit()` a fixed limit that applies even when the general one is off (break-glass) |
 | `src/flags/*.controller.ts`                        | routes: `flags` (create/update/retire, `/:key/environments/:env`, `/:key/services/:id`), `services` (register, `/:id/credential`), `audit-log` (pages with a `before` cursor and filters), `settings` (`/settings/notifications`, `/settings/rules`), `sdk` (the consumer route `GET /v1/sdk/flags`, also at `/sdk/flags`) |
@@ -83,9 +83,25 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 | `frontend/src/types.ts`, `lib/businessLogic.ts`, `data/mock.ts` | re-exports of the shared package, so dashboard code and tests import as before  |
 | `frontend/src/state/`                               | client state (React context): `store.tsx` (`StoreProvider`: state and loading), `useStore.ts` (the store's shape), the actions in `serverActions.ts` (through the API) and `demoActions.ts` (demo mode, in the browser), and `guardActions.ts` (role and input checks for both) |
 | `sdk/`                                              | reference client for services (`client.ts`, no dependencies, run by Node as plain TypeScript); `node:test` tests (`npm run test:sdk`), its own `tsconfig.json` |
-| `scripts/`                                          | tooling only: release scripts, `break-glass.mjs` (new break-glass password and hash), and their `node:test` tests |
+| `scripts/`                                          | tooling only: release scripts, `break-glass.mjs` (new break-glass password and hash), `sync-design.mjs` (the pinned look below), and their `node:test` tests |
 | `.github/workflows/`                                | `ci.yml` (PRs, and verify step of releases), `release.yml` (every push to `main`)            |
 | `Dockerfile`, `docker-compose.yml`, `docker/`       | images `api` (Nest, prod deps only, user `node`), `migrate` and `web` (nginx, security headers incl. a strict CSP in `docker/security-headers.conf`); compose adds PostgreSQL; CI builds and smoke-tests them |
+
+## The suite's app switcher
+
+The menu DI Decision, DI Release and DI Definition have (di-contract 0.38.0, `applications.schema.json`), in the top
+bar for a person signed in through the suite's identity service (`OIDC_ORGANIZATION` set). The callback keeps the ID
+token's `sub` in `Session.subject` (never in `/api/me`); `GET /api/suite/apps` (`AuthController.suiteAppsOf`) gives
+`{ organization, current, apps }`, or `{ apps: null }` without an organization, for break-glass, an older session, a
+non-member or a failure. `src/auth/suite-apps.ts` (`SuiteApps`) asks `<issuer origin>/api/suite/applications` with a
+client_credentials token of `OIDC_CLIENT_ID` (role `di-identity:applications-reader`, set in di-identity's realm),
+checks the answer against the contract (`CONTRACT_PATTERNS`, compared with the pinned schema in
+`test/fixtures/di-contract-0.38.0/` by `suite-apps.spec.ts`), keeps it 5 minutes (a failure 1 minute), never throws and
+logs no token or value. The dashboard (`frontend/src/components/layout/SuiteSwitcher.tsx`, rules in `lib/suiteApps.ts`)
+draws it from `frontend/src/design/`, a pinned copy of di-contract `design/` (`scripts/design-pin.json`,
+`node scripts/sync-design.mjs sync|check`; CI runs `check`; never edited here, not formatted by Prettier). Its tokens
+are scoped to `.dis-switcher` at build time (`lib/suiteTokens.ts`, the Vite plugin in `frontend/vite.config.ts`),
+since `--font-sans`/`--font-mono` are also this app's and the CSP (`style-src 'self'`) allows no `<style>` at run time.
 
 ## Hard rules
 

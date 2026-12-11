@@ -3,3 +3,5 @@ package-lock.json
 *.md
 src/generated/
 prisma/migrations/
+frontend/src/design/
+test/fixtures/di-contract-*/

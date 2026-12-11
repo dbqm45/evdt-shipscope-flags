@@ -132,6 +132,9 @@ export const api = {
   /** The signed-in user; an ApiError with status 401 when nobody is, ApiUnavailableError when the API is down. */
   me: () => call<SignedInUser>("/me"),
 
+  /** The suite's app switcher for the signed-in person: a list, or { apps: null } when there is no menu to show. */
+  suiteApps: () => call<unknown>("/suite/apps"),
+
   /** Where the browser goes to sign in through the identity provider. */
   loginUrl: `${API_BASE_URL}/auth/login`,
 

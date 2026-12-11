@@ -8,7 +8,7 @@ moves it; `docs/TODO.md` holds the planned work in detail. Status: **done**, **p
 
 | FR | Requirement (short) | Status | Where / what is missing |
 | --- | --- | --- | --- |
-| FR-001 | Log in via SSO (organization's identity provider) | done | Any OIDC provider (`src/auth/`, `APP_URL`/`OIDC_*`): code flow with PKCE run by the API, server-side sessions, role from the provider's claims. Keycloak in docker compose for local tests; the organisation's provider is configured, not coded. |
+| FR-001 | Log in via SSO (organization's identity provider) | done | Any OIDC provider (`src/auth/`, `APP_URL`/`OIDC_*`): code flow with PKCE run by the API, server-side sessions, role from the provider's claims. Keycloak in docker compose for local tests; the organisation's provider is configured, not coded. With the suite's identity service (`OIDC_ORGANIZATION`) the top bar also has the suite's app switcher (`GET /api/suite/apps`, di-contract 0.38.0). |
 | FR-002 | Break-glass login for an Admin | done | Password kept in the organisation's secrets vault, only its scrypt hash on the server (`BREAK_GLASS_PASSWORD_HASH`, `npm run break-glass:new`); a one-hour Admin session, every use and failed attempt in the audit log and on the webhook, 5 attempts per 15 min per address. |
 | FR-003 | Admin registers a service and gets a credential; lists services | done | `POST /api/services`, Services tab. Admin only, in the UI and on the server (a change needs Admin unless a route names another role, `AuthGuard`). |
 | FR-004 | — | — | Not used in `prd.md`. |

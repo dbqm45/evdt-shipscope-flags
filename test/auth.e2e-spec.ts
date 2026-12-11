@@ -131,6 +131,8 @@ describe("sign-in and roles (e2e)", () => {
       .get("/api/me")
       .set("Cookie", session)
       .expect(200, { username: "a.kowalska", name: "Anna Kowalska", email: "a.kowalska@example.com", role: "editor" });
+    // The provider's subject stays on the server, for the suite's app switcher: never in /api/me.
+    expect((await prisma.session.findMany({ select: { subject: true } })).map((row) => row.subject)).toEqual(["u-1"]);
 
     const editor = as(app, session);
     const created = await editor.post("/api/flags").send({ key: "sso-flag", type: "feature" }).expect(201);

@@ -61,12 +61,23 @@ export class Sessions {
     return cookie(this.names.session, token, { maxAgeSeconds, secure: this.secure });
   }
 
-  /** Starts a session and returns its token. Also deletes expired sessions, so they do not pile up. */
-  async create(user: SignedInUser, idToken: string | undefined, ttlMs: number, now = new Date()): Promise<string> {
+  /**
+   * Starts a session and returns its token. Also deletes expired sessions, so they do not pile up. `subject` is the
+   * provider's sub, kept for the suite's app switcher (suiteSubject).
+   */
+  async create(user: SignedInUser, idToken: string | undefined, ttlMs: number, now = new Date(), subject?: string): Promise<string> {
     const token = randomBytes(32).toString("base64url");
     await this.prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
     await this.prisma.session.create({
-      data: { id: hashToken(token), ...user, email: user.email ?? null, idToken: idToken ?? null, createdAt: now, expiresAt: new Date(now.getTime() + ttlMs) },
+      data: {
+        id: hashToken(token),
+        ...user,
+        email: user.email ?? null,
+        idToken: idToken ?? null,
+        subject: subject ?? null,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + ttlMs),
+      },
     });
     return token;
   }
@@ -83,6 +94,13 @@ export class Sessions {
       role: session.role,
       ...(session.breakGlass ? { breakGlass: true } : {}),
     };
+  }
+
+  /** The provider's subject of a live session signed in through the provider; null for break-glass, an older session or none. */
+  async suiteSubject(token: string | undefined, now = new Date()): Promise<string | null> {
+    if (!token) return null;
+    const session = await this.prisma.session.findUnique({ where: { id: hashToken(token) }, select: { subject: true, breakGlass: true, expiresAt: true } });
+    return session && session.expiresAt > now && !session.breakGlass ? session.subject : null;
   }
 
   /** Ends the session; returns its ID token for the provider's sign-out. */
