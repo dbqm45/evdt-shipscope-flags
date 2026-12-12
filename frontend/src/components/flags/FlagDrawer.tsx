@@ -60,6 +60,9 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
       />
       <motion.aside
         key="panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={flag.key}
         className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-line bg-frame shadow-dialog"
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
@@ -75,6 +78,9 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
             </div>
             <h2 className="text-shell mt-2 text-lg font-semibold text-ink">{flag.key}</h2>
             <p className="mt-1 max-w-sm text-xs text-muted">{flag.description}</p>
+            <p className="mt-2 text-[11px] text-muted">
+              Added by {flag.createdBy} · {new Date(flag.createdAt).toLocaleDateString()}
+            </p>
             {flag.dependsOn && (
               <p className="mt-2 text-[11px] text-muted">
                 requires <span className="text-ink-2">{flag.dependsOn}</span> to be on first
@@ -186,6 +192,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                         {locked && <IconLock width={12} height={12} className="text-waiting" />}
                       </div>
                       <Toggle
+                        label={`${flag.key} in ${ENV_LABEL[e]}`}
                         checked={state.enabled}
                         disabled={!editable || locked || pendingEnv !== null}
                         tone={locked ? "warn" : "on"}

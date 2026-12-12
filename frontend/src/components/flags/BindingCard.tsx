@@ -60,8 +60,11 @@ export function BindingCard({
 
       {!binding.removedFromCode && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-muted">Reads flag from</span>
+          <span id={`reads-${flag.key}-${binding.serviceId}`} className="text-[11px] text-muted">
+            Reads flag from
+          </span>
           <select
+            aria-labelledby={`reads-${flag.key}-${binding.serviceId}`}
             value={binding.readMode}
             disabled={!editable}
             onChange={(e) => onChange({ readMode: e.target.value as ReadMode })}

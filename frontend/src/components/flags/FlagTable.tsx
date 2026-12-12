@@ -1,154 +1,86 @@
-import { Fragment, useState, type ReactNode } from "react";
-import clsx from "clsx";
-import { ENVIRONMENTS, type Environment, type Flag } from "../../types";
+import { ENVIRONMENTS, type Flag } from "../../types";
 import { BuildTimeBadge, DriftBadge, LifecycleBadge, ReviewBadge, StaleBadge, TypeBadge } from "./FlagBadges";
-import { IconChevronRight } from "../icons";
+import { EnvState } from "./EnvState";
 import { buildTimeIssues, driftRisks, isReviewOverdue, isStaleCandidate } from "../../lib/businessLogic";
-import { ENV_LABEL } from "../../lib/labels";
+import { ENV_LABEL, serviceLabel } from "../../lib/labels";
 import { useStore } from "../../state/useStore";
 
-function relativeTime(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  return `${days} days ago`;
-}
-
-function latestChange(flag: Flag) {
-  const env = ENVIRONMENTS.reduce<Environment>(
-    (best, e) => (new Date(flag.environments[e].updatedAt) > new Date(flag.environments[best].updatedAt) ? e : best),
-    ENVIRONMENTS[0],
-  );
-  return { env, ...flag.environments[env] };
-}
-
-const TH = "px-4 py-3 text-left text-[13px] font-medium text-ink-2";
-
-function Meta({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="dis-label">{label}</p>
-      <div className="mt-1 text-xs">{children}</div>
-    </div>
-  );
-}
-
+/** The canvas's flag table: key with what it does and who reads it, type, state per environment, lifecycle, owner. */
 export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagKey: string) => void }) {
   const { services, staleThresholdDays } = useStore();
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-
-  function toggle(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
 
   return (
-    <div className="overflow-x-auto rounded-3xl border border-line bg-card">
-      <table className="w-full min-w-[860px] border-collapse text-sm">
+    <div className="overflow-x-auto rounded-lg">
+      <table className="dis-table m-0 min-w-[900px] text-sm">
         <thead>
-          <tr className="border-b border-line">
-            <th className={TH}>Flag</th>
-            <th className={TH}>Type</th>
-            <th className={TH}>Stage</th>
+          <tr>
+            <th scope="col">Flag</th>
+            <th scope="col">Type</th>
             {ENVIRONMENTS.map((e) => (
-              <th key={e} className={TH}>
+              <th key={e} scope="col" className="text-center">
                 {ENV_LABEL[e]}
               </th>
             ))}
-            <th className="px-4 py-3" />
+            <th scope="col">Lifecycle</th>
+            <th scope="col">Owner</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line-soft">
+        <tbody>
           {flags.map((flag) => {
-            const last = latestChange(flag);
-            const open = expanded.has(flag.id);
+            const readers = flag.services.filter((b) => !b.removedFromCode).map((b) => serviceLabel(services, b.serviceId).key);
+            const flagged =
+              driftRisks(flag, services).length > 0 ||
+              isStaleCandidate(flag, staleThresholdDays) ||
+              buildTimeIssues(flag).some((i) => i.kind === "mismatch") ||
+              isReviewOverdue(flag);
             return (
-              <Fragment key={flag.id}>
-                <tr onClick={() => onSelect(flag.key)} className="group cursor-pointer transition-colors hover:bg-hover/50">
-                  <td className="px-4 py-3.5">
-                    <span className="text-shell block font-medium text-ink">{flag.key}</span>
-                    {(driftRisks(flag, services).length > 0 ||
-                      isStaleCandidate(flag, staleThresholdDays) ||
-                      buildTimeIssues(flag).some((i) => i.kind === "mismatch") ||
-                      isReviewOverdue(flag)) && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <DriftBadge flag={flag} services={services} />
-                        <StaleBadge flag={flag} />
-                        <BuildTimeBadge flag={flag} />
-                        <ReviewBadge flag={flag} />
-                      </div>
-                    )}
-                    <p className="mt-0.5 max-w-sm truncate text-xs text-muted">{flag.description}</p>
-                    {flag.tags && flag.tags.length > 0 && <p className="text-shell mt-0.5 text-[11px] text-muted">{flag.tags.map((t) => `#${t}`).join(" ")}</p>}
-                    {flag.dependsOn && <p className="text-shell mt-0.5 text-[11px] text-muted">requires {flag.dependsOn}</p>}
+              <tr key={flag.id} onClick={() => onSelect(flag.key)} className="cursor-pointer transition-colors hover:[&>td]:bg-hover">
+                <td className="align-middle">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect(flag.key);
+                    }}
+                    className="text-shell rounded-sm text-left font-medium text-ink hover:underline"
+                  >
+                    {flag.key}
+                  </button>
+                  <p className="mt-0.5 max-w-md truncate text-[13px] text-muted">{[flag.description, readers.join(", ")].filter(Boolean).join(" · ")}</p>
+                  {flagged && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <DriftBadge flag={flag} services={services} />
+                      <StaleBadge flag={flag} />
+                      <BuildTimeBadge flag={flag} />
+                      <ReviewBadge flag={flag} />
+                    </div>
+                  )}
+                  {(flag.tags?.length || flag.dependsOn) && (
+                    <p className="text-shell mt-1 text-[11px] text-muted">
+                      {(flag.tags ?? []).map((t) => `#${t}`).join(" ")}
+                      {flag.tags?.length && flag.dependsOn ? " · " : ""}
+                      {flag.dependsOn && `requires ${flag.dependsOn}`}
+                    </p>
+                  )}
+                </td>
+                <td className="align-middle">
+                  <TypeBadge type={flag.type} />
+                </td>
+                {ENVIRONMENTS.map((e) => (
+                  <td key={e} className="text-center align-middle">
+                    <EnvState env={e} state={flag.environments[e]} />
                   </td>
-                  <td className="px-4 py-3.5">
-                    <TypeBadge type={flag.type} />
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <LifecycleBadge flag={flag} />
-                  </td>
-                  {ENVIRONMENTS.map((e) => {
-                    const s = flag.environments[e];
-                    return (
-                      <td key={e} className="px-4 py-3.5">
-                        <span className={clsx("inline-flex items-center gap-1.5 text-xs font-semibold", s.enabled ? "text-ok" : "text-muted")}>
-                          <span className={clsx("h-1.5 w-1.5 rounded-full", s.enabled ? "bg-ok-dot" : "bg-neutral-dot")} />
-                          {s.enabled ? "ON" : "OFF"}
-                        </span>
-                      </td>
-                    );
-                  })}
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-label={open ? "Hide details" : "Show details"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggle(flag.id);
-                      }}
-                      className="rounded-sm p-1.5 text-muted transition-colors hover:bg-nav-active hover:text-ink"
-                    >
-                      <IconChevronRight width={14} height={14} className={clsx("transition-transform", open && "rotate-90")} />
-                    </button>
-                  </td>
-                </tr>
-                {open && (
-                  <tr className="bg-frame/40">
-                    <td colSpan={7} className="px-4 py-3.5">
-                      <div className="grid grid-cols-2 gap-x-8 gap-y-3 pl-1 sm:grid-cols-4">
-                        <Meta label="Owner">
-                          <p className="text-ink-2">{flag.owner ?? "—"}</p>
-                        </Meta>
-                        <Meta label="Added">
-                          <p className="text-ink-2">{flag.createdBy}</p>
-                          <p className="text-muted">{relativeTime(flag.createdAt)}</p>
-                        </Meta>
-                        <Meta label="Last change">
-                          <p className="text-ink-2">
-                            {last.env} <span className={last.enabled ? "text-ok" : "text-muted"}>{last.enabled ? "enabled" : "disabled"}</span> by{" "}
-                            {last.updatedBy}
-                          </p>
-                          <p className="text-muted">{relativeTime(last.updatedAt)}</p>
-                        </Meta>
-                        <Meta label="Review by">
-                          <p className="text-ink-2">{flag.reviewBy ? new Date(flag.reviewBy).toLocaleDateString() : "—"}</p>
-                        </Meta>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
+                ))}
+                <td className="align-middle">
+                  <LifecycleBadge flag={flag} />
+                </td>
+                <td className="align-middle text-ink-2">{flag.owner ?? <span className="text-muted">—</span>}</td>
+              </tr>
             );
           })}
           {flags.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
+              <td colSpan={7} className="py-10 text-center text-sm text-muted">
                 No flags match your filters.
               </td>
             </tr>
