@@ -88,3 +88,43 @@ export function IconCheck(props: IconProps) {
     </svg>
   );
 }
+
+// Menu icons, drawn like the suite's own (stroke 2, 20 px in the sidebar).
+const menu = { ...base, width: 20, height: 20, strokeWidth: 2, "aria-hidden": true };
+
+export function IconFlag(props: IconProps) {
+  return (
+    <svg {...menu} {...props}>
+      <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+    </svg>
+  );
+}
+
+export function IconServices(props: IconProps) {
+  return (
+    <svg {...menu} {...props}>
+      <rect x="3.5" y="4" width="17" height="6" rx="1.5" />
+      <rect x="3.5" y="14" width="17" height="6" rx="1.5" />
+      <path d="M7 7h.01M7 17h.01" />
+    </svg>
+  );
+}
+
+export function IconAuditLog(props: IconProps) {
+  return (
+    <svg {...menu} {...props}>
+      <path d="M8 6h13M8 12h13M8 18h13" />
+      <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </svg>
+  );
+}
+
+export function IconSettings(props: IconProps) {
+  return (
+    <svg {...menu} {...props}>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </svg>
+  );
+}

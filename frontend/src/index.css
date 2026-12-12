@@ -71,6 +71,7 @@
   --color-neutral-dot: var(--neutral-dot);
 
   --shadow-panel: var(--shadow-card);
+  --shadow-dialog: var(--shadow-popover);
 }
 
 @layer base {

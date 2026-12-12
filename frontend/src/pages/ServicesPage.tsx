@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useStore } from "../state/useStore";
-import { Badge } from "../components/common/Badge";
+import { StatusPill } from "../components/common/StatusPill";
 import type { Service } from "../types";
 
-const INPUT =
-  "text-shell w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet disabled:opacity-60";
-const TH = "text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted";
-const BUTTON = "text-shell rounded-md border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink disabled:opacity-40";
+const INPUT = "dis-input w-full disabled:opacity-60";
+const TH = "px-4 py-2.5 text-left text-[13px] font-medium text-ink-2";
+const BUTTON = "dis-btn dis-btn--sm disabled:cursor-not-allowed disabled:opacity-40";
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -21,24 +20,24 @@ function sinceText(iso: string | undefined, now = Date.now()): string {
 }
 
 function CredentialBadge({ service }: { service: Service }) {
-  if (!service.hasCredential) return <Badge tone="critical">no credential</Badge>;
+  if (!service.hasCredential) return <StatusPill state="problem">No credential</StatusPill>;
   if (service.credentialStatus === "rotating")
     return (
       <span className="flex flex-col items-start gap-1">
-        <Badge tone="warn">rotating</Badge>
+        <StatusPill state="waiting">Rotating</StatusPill>
         {service.previousCredentialExpiresAt && (
           <span className="text-[11px] text-muted">old one works until {dateTime(service.previousCredentialExpiresAt)}</span>
         )}
       </span>
     );
-  return <Badge tone="on">active</Badge>;
+  return <StatusPill state="ok">Active</StatusPill>;
 }
 
 /** The new credential, shown once: the server keeps only its digest. */
 function IssuedToken({ serviceKey, token, onDone }: { serviceKey: string; token: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <section role="status" className="space-y-3 rounded-2xl border border-waiting-line bg-waiting-bg p-5">
+    <section role="status" className="space-y-3 rounded-lg border border-waiting-line bg-waiting-bg p-5">
       <div>
         <h2 className="text-sm font-semibold text-ink">New credential for {serviceKey}</h2>
         <p className="mt-1 text-xs text-muted">
@@ -107,8 +106,8 @@ export function ServicesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Services</h1>
-        <p className="mt-1 text-sm text-muted">Services that read flags, each with its own credential. A service sees only the flags assigned to it.</p>
+        <h1 className="dis-h1">Services</h1>
+        <p className="dis-lead mb-0">Services that read flags, each with its own credential. A service sees only the flags assigned to it.</p>
       </div>
 
       {issued && <IssuedToken {...issued} onDone={() => setIssued(null)} />}
@@ -122,18 +121,14 @@ export function ServicesPage() {
           }}
         >
           <label className="min-w-48 flex-1">
-            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Service key</span>
+            <span className="dis-label">Service key</span>
             <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="evapl-service-frontend" className={`${INPUT} mt-1.5`} />
           </label>
           <label className="min-w-48 flex-1">
-            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Name (optional)</span>
+            <span className="dis-label">Name (optional)</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="same as the key" className={`${INPUT} mt-1.5`} />
           </label>
-          <button
-            type="submit"
-            disabled={busy || !key.trim()}
-            className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
+          <button type="submit" disabled={busy || !key.trim()} className="dis-btn dis-btn--primary disabled:cursor-not-allowed disabled:opacity-40">
             Register service
           </button>
         </form>
@@ -144,7 +139,7 @@ export function ServicesPage() {
         </p>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-panel">
+      <div className="overflow-hidden rounded-lg border border-line bg-card shadow-panel">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-hover/60 text-left">
@@ -163,12 +158,12 @@ export function ServicesPage() {
                   <p className="text-shell text-xs text-ink">{s.key}</p>
                   {s.name !== s.key && <p className="text-xs text-muted">{s.name}</p>}
                 </td>
-                <td className="text-shell px-4 py-2.5 text-xs text-ink-2">{flagCount(s.id)}</td>
+                <td className="px-4 py-2.5 text-xs text-ink-2">{flagCount(s.id)}</td>
                 <td className="px-4 py-2.5">
                   <CredentialBadge service={s} />
                 </td>
-                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-muted">{s.hasCredential ? dateTime(s.credentialLastRotated) : "—"}</td>
-                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-muted" title={s.lastCheckInAt && dateTime(s.lastCheckInAt)}>
+                <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted">{s.hasCredential ? dateTime(s.credentialLastRotated) : "—"}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted" title={s.lastCheckInAt && dateTime(s.lastCheckInAt)}>
                   {sinceText(s.lastCheckInAt)}
                 </td>
                 {isAdmin && (

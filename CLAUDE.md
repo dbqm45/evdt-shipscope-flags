@@ -115,6 +115,14 @@ colour is a class of those (`bg-card`, `text-muted`, `border-problem-line`), nev
 button is `bg-ink text-card`. `frontend/src/lib/look.test.ts` checks it (no hex in `index.css`, every theme colour a
 token, none of the old `ink-*`/`mist-*`/`signal-*`/`accent` names, no theme switch).
 
+The shell (F2) is the suite's `dis-shell`: `frontend/src/components/layout/AppShell.tsx` draws the sidebar (the
+mark, the pages of `NAV_ITEMS` in `layout/nav.ts` as `dis-snav`, the Flags count of flags to review, the signed-in
+person with Sign out) and the top bar (crumbs, the demo role picker, the app switcher); the tab title is
+"DI Release Control — <page>". States are `StatusPill` (`components/common/StatusPill.tsx`: `dis-pill` with the
+suite's state icon, shapes in `suiteIconShapes.ts`, compared with `design/icons/` by `StatusPill.test.tsx`) and kinds
+are `Tag`; buttons and fields are `dis-btn`/`dis-input`, tabs and toggle groups `dis-tab`. The mono font
+(`text-shell`) is only for identifiers: flag and service keys, tags, tokens.
+
 ## Hard rules
 
 - **Business rules live in one place**, `packages/shared/src/rules.ts`: the dashboard and the API both enforce

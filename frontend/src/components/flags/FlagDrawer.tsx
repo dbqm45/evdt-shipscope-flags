@@ -60,7 +60,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
       />
       <motion.aside
         key="panel"
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-line bg-frame shadow-2xl"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-line bg-frame shadow-dialog"
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
@@ -76,12 +76,12 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
             <h2 className="text-shell mt-2 text-lg font-semibold text-ink">{flag.key}</h2>
             <p className="mt-1 max-w-sm text-xs text-muted">{flag.description}</p>
             {flag.dependsOn && (
-              <p className="text-shell mt-2 text-[11px] text-muted">
+              <p className="mt-2 text-[11px] text-muted">
                 requires <span className="text-ink-2">{flag.dependsOn}</span> to be on first
               </p>
             )}
           </div>
-          <button onClick={onClose} className="rounded p-1 text-muted hover:bg-hover hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="Close" className="dis-iconbtn">
             <IconX width={18} height={18} />
           </button>
         </div>
@@ -117,7 +117,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
             </p>
           )}
           <section>
-            <h3 className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Details</h3>
+            <h3 className="dis-label">Details</h3>
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
               <label className="block">
                 <span className="text-muted">Owner</span>
@@ -126,7 +126,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                   defaultValue={flag.owner ?? ""}
                   disabled={!editable}
                   onBlur={(e) => e.target.value.trim() !== (flag.owner ?? "") && void save(updateFlagMeta(flag.key, { owner: e.target.value.trim() }))}
-                  className="text-shell mt-1 w-full rounded-sm border border-line bg-card px-2.5 py-1.5 text-ink outline-none disabled:opacity-60"
+                  className="dis-input dis-input--sm mt-1 w-full disabled:opacity-60"
                 />
               </label>
               <label className="block">
@@ -139,7 +139,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                   onBlur={(e) =>
                     e.target.value !== (flag.reviewBy?.slice(0, 10) ?? "") && void save(updateFlagMeta(flag.key, { reviewBy: e.target.value || undefined }))
                   }
-                  className="text-shell mt-1 w-full rounded-sm border border-line bg-card px-2.5 py-1.5 text-ink outline-none disabled:opacity-60"
+                  className="dis-input dis-input--sm mt-1 w-full disabled:opacity-60"
                 />
               </label>
               <label className="col-span-2 block">
@@ -152,7 +152,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                     const next = parseTags(e.target.value);
                     if (next.join(",") !== (flag.tags ?? []).join(",")) void save(updateFlagMeta(flag.key, { tags: next }));
                   }}
-                  className="text-shell mt-1 w-full rounded-sm border border-line bg-card px-2.5 py-1.5 text-ink outline-none disabled:opacity-60"
+                  className="dis-input dis-input--sm mt-1 w-full disabled:opacity-60"
                 />
               </label>
               <label className="col-span-2 flex items-center gap-2">
@@ -170,7 +170,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
           </section>
 
           <section>
-            <h3 className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Environment state</h3>
+            <h3 className="dis-label">Environment state</h3>
             <div className="mt-3 space-y-2">
               {ENVIRONMENTS.map((e) => {
                 const state = flag.environments[e];
@@ -182,7 +182,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <StatusDot tone={state.enabled ? "on" : "off"} pulse={state.enabled} size={8} />
-                        <span className="text-shell text-sm font-medium text-ink">{ENV_LABEL[e]}</span>
+                        <span className="text-sm font-medium text-ink">{ENV_LABEL[e]}</span>
                         {locked && <IconLock width={12} height={12} className="text-waiting" />}
                       </div>
                       <Toggle
@@ -192,7 +192,7 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
                         onClick={() => void handleToggle(e)}
                       />
                     </div>
-                    <p className="text-shell mt-1.5 pl-[18px] text-[11px] text-muted">
+                    <p className="mt-1.5 pl-[18px] text-[11px] text-muted">
                       last changed by {state.updatedBy} · {new Date(state.updatedAt).toLocaleDateString()}
                     </p>
                     {locked && check.reason && (
@@ -220,8 +220,8 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
 
           <section>
             <div className="flex items-center justify-between">
-              <h3 className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Assigned services</h3>
-              <span className="text-shell text-[11px] text-muted">
+              <h3 className="dis-label">Assigned services</h3>
+              <span className="text-[11px] text-muted">
                 {migration.runtime}/{migration.total} on runtime reads
               </span>
             </div>
@@ -241,17 +241,17 @@ export function FlagDrawer({ flag, onClose }: { flag: Flag; onClose: () => void 
           <RetireFlagPanel flag={flag} onRetired={onClose} />
 
           <section>
-            <h3 className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Recent history</h3>
+            <h3 className="dis-label">Recent history</h3>
             <div className="mt-3 space-y-2.5 border-l border-line pl-4">
               {history.length === 0 && <p className="text-xs text-muted">No changes recorded yet.</p>}
               {history.map((entry) => (
                 <div key={entry.id} className="relative">
                   <span className="absolute -left-[18.5px] top-1.5 h-1.5 w-1.5 rounded-full bg-neutral-dot" />
-                  <p className="text-shell text-xs text-ink-2">
+                  <p className="text-xs text-ink-2">
                     <span className="font-medium text-ink">{entry.actor}</span> {actionLabel(entry.action)}
                     {entry.environment ? ` · ${entry.environment}` : ""}
                   </p>
-                  <p className="text-shell text-[10px] text-muted">{new Date(entry.timestamp).toLocaleString()}</p>
+                  <p className="text-[11px] text-muted">{new Date(entry.timestamp).toLocaleString()}</p>
                 </div>
               ))}
             </div>

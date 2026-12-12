@@ -35,8 +35,8 @@ describe("ServicesPage", () => {
   it("shows each service's credential state and check-in, read-only for an Editor", () => {
     renderAs("editor");
 
-    screen.getByText("active");
-    screen.getByText("no credential");
+    screen.getByText("Active");
+    screen.getByText("No credential");
     screen.getByText("never");
     expect(screen.queryByRole("button", { name: /rotate|issue|register/i })).toBeNull();
     screen.getByText(/Only Admins can register services/);

@@ -1,12 +1,12 @@
 import clsx from "clsx";
 import { driftRisks } from "../../lib/businessLogic";
 import { groupByService } from "../../lib/matrix";
+import { ENV_LABEL } from "../../lib/labels";
 import { useStore } from "../../state/useStore";
 import { ENVIRONMENTS, type Flag } from "../../types";
-import { Badge } from "../common/Badge";
-import { IconAlertTriangle } from "../icons";
+import { StatusPill } from "../common/StatusPill";
 
-const TH = "px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted";
+const TH = "px-4 py-2.5 text-left text-[13px] font-medium text-ink-2";
 const READ_MODE = { runtime: "runtime", "build-time": "build-time", both: "build-time + runtime" } as const;
 
 /** The flags grouped by the service that reads them (PRD FR-009); a cell is marked when that service may disagree. */
@@ -46,7 +46,7 @@ export function ServiceMatrix({ flags, onSelect }: { flags: Flag[]; onSelect: (f
                 <th className={TH}>Reads</th>
                 {ENVIRONMENTS.map((e) => (
                   <th key={e} className={TH}>
-                    {e}
+                    {ENV_LABEL[e]}
                   </th>
                 ))}
               </tr>
@@ -69,14 +69,13 @@ export function ServiceMatrix({ flags, onSelect }: { flags: Flag[]; onSelect: (f
                       const drifting = drift.some((r) => r.environment === e);
                       return (
                         <td key={e} className="px-4 py-2.5">
-                          <span className={clsx("text-shell inline-flex items-center gap-1.5 text-xs font-semibold", on ? "text-ok" : "text-muted")}>
+                          <span className={clsx("inline-flex items-center gap-1.5 text-xs font-semibold", on ? "text-ok" : "text-muted")}>
                             <span className={clsx("h-1.5 w-1.5 rounded-full", on ? "bg-ok-dot" : "bg-neutral-dot")} />
                             {on ? "ON" : "OFF"}
                             {drifting && (
-                              <Badge tone="critical" title={`${service?.key} may still use a different value in ${e}`}>
-                                <IconAlertTriangle width={10} height={10} />
-                                drift
-                              </Badge>
+                              <StatusPill state="problem" title={`${service?.key} may still use a different value in ${e}`}>
+                                Drift
+                              </StatusPill>
                             )}
                           </span>
                         </td>

@@ -15,7 +15,7 @@ export function RetireFlagPanel({ flag, onRetired }: { flag: Flag; onRetired: ()
 
   return (
     <section>
-      <h3 className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Removing this flag</h3>
+      <h3 className="dis-label">Removing this flag</h3>
 
       {check.allowed ? (
         <p className="mt-3 flex items-start gap-2 rounded-md border border-ok-line bg-ok-bg px-3.5 py-3 text-xs text-ink-2">
@@ -43,7 +43,7 @@ export function RetireFlagPanel({ flag, onRetired }: { flag: Flag; onRetired: ()
               type="button"
               disabled={!check.allowed}
               onClick={() => setConfirming(true)}
-              className="text-shell rounded-md border border-line px-3.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:border-problem-line hover:text-problem disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink-2"
+              className="dis-btn dis-btn--danger disabled:cursor-not-allowed disabled:opacity-40"
             >
               Retire flag
             </button>
@@ -59,11 +59,11 @@ export function RetireFlagPanel({ flag, onRetired }: { flag: Flag; onRetired: ()
                   if (result.ok) onRetired();
                   else setError(result.reason ?? "Could not retire the flag.");
                 }}
-                className="text-shell rounded-md bg-problem px-3.5 py-2 text-xs font-semibold text-card"
+                className="dis-btn dis-btn--danger-solid disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Confirm — remove {flag.key}
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className="text-shell text-xs text-muted hover:text-ink">
+              <button type="button" onClick={() => setConfirming(false)} className="dis-btn dis-btn--ghost">
                 Cancel
               </button>
             </>

@@ -7,7 +7,9 @@ import { dirname, join, relative, sep } from "node:path";
 export const MARKS = ["di-admin", "di-channels", "di-decision", "di-definition", "di-quality", "di-release", "di-release-control", "sprintdeck"];
 // The Inter fonts the tokens name (--font-sans), served by this application itself: the CSP allows no font host.
 export const FONTS = ["fonts/OFL.txt", "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2"];
-export const FILES = ["tokens.css", "components.css", ...MARKS.map((m) => `marks/${m}.svg`), "icons/grid.svg", ...FONTS];
+// The icons the dashboard draws (src/components/common/suiteIconShapes.ts copies their shapes): the states, the menu, the grid.
+export const ICONS = ["ok", "progress", "waiting", "problem", "neutral", "menu", "grid"];
+export const FILES = ["tokens.css", "components.css", ...MARKS.map((m) => `marks/${m}.svg`), ...ICONS.map((i) => `icons/${i}.svg`), ...FONTS];
 
 /** Validates the pin; throws naming the problem. */
 export function parseDesignPin(pin) {
