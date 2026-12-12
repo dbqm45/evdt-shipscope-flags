@@ -4,13 +4,13 @@ import clsx from "clsx";
 type Tone = "amber" | "on" | "off" | "warn" | "critical" | "info" | "neutral";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  amber: "border-signal-warn/40 text-signal-warn bg-signal-warn-dim/30",
-  on: "border-signal-on/40 text-signal-on bg-signal-on-dim/30",
-  off: "border-ink-500 text-mist-500 bg-ink-800",
-  warn: "border-signal-warn/40 text-signal-warn bg-signal-warn-dim/30",
-  critical: "border-signal-critical/40 text-signal-critical bg-signal-critical-dim/30",
-  info: "border-signal-info/40 text-signal-info bg-signal-info-dim/30",
-  neutral: "border-ink-500 text-mist-300 bg-ink-800",
+  amber: "border-waiting-line text-waiting bg-waiting-bg",
+  on: "border-ok-line text-ok bg-ok-bg",
+  off: "border-neutral-line text-muted bg-neutral-bg",
+  warn: "border-waiting-line text-waiting bg-waiting-bg",
+  critical: "border-problem-line text-problem bg-problem-bg",
+  info: "border-progress-line text-progress bg-progress-bg",
+  neutral: "border-neutral-line text-ink-2 bg-neutral-bg",
 };
 
 export function Badge({ tone = "neutral", children, className, title }: { tone?: Tone; children: ReactNode; className?: string; title?: string }) {

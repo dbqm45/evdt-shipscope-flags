@@ -21,12 +21,12 @@ function latestChange(flag: Flag) {
   return { env, ...flag.environments[env] };
 }
 
-const TH = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-mist-500";
+const TH = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted";
 
 function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">{label}</p>
+      <p className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">{label}</p>
       <div className="mt-1 text-xs">{children}</div>
     </div>
   );
@@ -46,10 +46,10 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
   }
 
   return (
-    <div className="overflow-x-auto rounded-3xl border border-ink-600 bg-ink-850">
+    <div className="overflow-x-auto rounded-3xl border border-line bg-card">
       <table className="w-full min-w-[860px] border-collapse text-sm">
         <thead>
-          <tr className="border-b border-ink-600">
+          <tr className="border-b border-line">
             <th className={TH}>Flag</th>
             <th className={TH}>Type</th>
             <th className={TH}>Stage</th>
@@ -61,15 +61,15 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
             <th className="px-4 py-3" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-ink-700/60">
+        <tbody className="divide-y divide-line-soft">
           {flags.map((flag) => {
             const last = latestChange(flag);
             const open = expanded.has(flag.id);
             return (
               <Fragment key={flag.id}>
-                <tr onClick={() => onSelect(flag.key)} className="group cursor-pointer transition-colors hover:bg-ink-800/50">
+                <tr onClick={() => onSelect(flag.key)} className="group cursor-pointer transition-colors hover:bg-hover/50">
                   <td className="px-4 py-3.5">
-                    <span className="text-shell block font-medium text-mist-100">{flag.key}</span>
+                    <span className="text-shell block font-medium text-ink">{flag.key}</span>
                     {(driftRisks(flag, services).length > 0 ||
                       isStaleCandidate(flag, staleThresholdDays) ||
                       buildTimeIssues(flag).some((i) => i.kind === "mismatch") ||
@@ -81,11 +81,9 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
                         <ReviewBadge flag={flag} />
                       </div>
                     )}
-                    <p className="mt-0.5 max-w-sm truncate text-xs text-mist-500">{flag.description}</p>
-                    {flag.tags && flag.tags.length > 0 && (
-                      <p className="text-shell mt-0.5 text-[11px] text-mist-700">{flag.tags.map((t) => `#${t}`).join(" ")}</p>
-                    )}
-                    {flag.dependsOn && <p className="text-shell mt-0.5 text-[11px] text-mist-700">requires {flag.dependsOn}</p>}
+                    <p className="mt-0.5 max-w-sm truncate text-xs text-muted">{flag.description}</p>
+                    {flag.tags && flag.tags.length > 0 && <p className="text-shell mt-0.5 text-[11px] text-muted">{flag.tags.map((t) => `#${t}`).join(" ")}</p>}
+                    {flag.dependsOn && <p className="text-shell mt-0.5 text-[11px] text-muted">requires {flag.dependsOn}</p>}
                   </td>
                   <td className="px-4 py-3.5">
                     <TypeBadge type={flag.type} />
@@ -97,10 +95,8 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
                     const s = flag.environments[e];
                     return (
                       <td key={e} className="px-4 py-3.5">
-                        <span
-                          className={clsx("text-shell inline-flex items-center gap-1.5 text-xs font-semibold", s.enabled ? "text-signal-on" : "text-mist-700")}
-                        >
-                          <span className={clsx("h-1.5 w-1.5 rounded-full", s.enabled ? "bg-signal-on" : "bg-signal-off")} />
+                        <span className={clsx("text-shell inline-flex items-center gap-1.5 text-xs font-semibold", s.enabled ? "text-ok" : "text-muted")}>
+                          <span className={clsx("h-1.5 w-1.5 rounded-full", s.enabled ? "bg-ok-dot" : "bg-neutral-dot")} />
                           {s.enabled ? "ON" : "OFF"}
                         </span>
                       </td>
@@ -115,32 +111,32 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
                         e.stopPropagation();
                         toggle(flag.id);
                       }}
-                      className="rounded-lg p-1.5 text-mist-700 transition-colors hover:bg-ink-700 hover:text-mist-100"
+                      className="rounded-sm p-1.5 text-muted transition-colors hover:bg-nav-active hover:text-ink"
                     >
                       <IconChevronRight width={14} height={14} className={clsx("transition-transform", open && "rotate-90")} />
                     </button>
                   </td>
                 </tr>
                 {open && (
-                  <tr className="bg-ink-900/40">
+                  <tr className="bg-frame/40">
                     <td colSpan={7} className="px-4 py-3.5">
                       <div className="grid grid-cols-2 gap-x-8 gap-y-3 pl-1 sm:grid-cols-4">
                         <Meta label="Owner">
-                          <p className="text-shell text-mist-300">{flag.owner ?? "—"}</p>
+                          <p className="text-shell text-ink-2">{flag.owner ?? "—"}</p>
                         </Meta>
                         <Meta label="Added">
-                          <p className="text-mist-300">{flag.createdBy}</p>
-                          <p className="text-mist-500">{relativeTime(flag.createdAt)}</p>
+                          <p className="text-ink-2">{flag.createdBy}</p>
+                          <p className="text-muted">{relativeTime(flag.createdAt)}</p>
                         </Meta>
                         <Meta label="Last change">
-                          <p className="text-mist-300">
-                            {last.env} <span className={last.enabled ? "text-signal-on" : "text-mist-500"}>{last.enabled ? "enabled" : "disabled"}</span> by{" "}
+                          <p className="text-ink-2">
+                            {last.env} <span className={last.enabled ? "text-ok" : "text-muted"}>{last.enabled ? "enabled" : "disabled"}</span> by{" "}
                             {last.updatedBy}
                           </p>
-                          <p className="text-mist-500">{relativeTime(last.updatedAt)}</p>
+                          <p className="text-muted">{relativeTime(last.updatedAt)}</p>
                         </Meta>
                         <Meta label="Review by">
-                          <p className="text-mist-300">{flag.reviewBy ? new Date(flag.reviewBy).toLocaleDateString() : "—"}</p>
+                          <p className="text-ink-2">{flag.reviewBy ? new Date(flag.reviewBy).toLocaleDateString() : "—"}</p>
                         </Meta>
                       </div>
                     </td>
@@ -151,7 +147,7 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
           })}
           {flags.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-10 text-center text-sm text-mist-500">
+              <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
                 No flags match your filters.
               </td>
             </tr>

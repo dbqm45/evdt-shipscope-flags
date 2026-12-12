@@ -6,8 +6,8 @@ import { Modal } from "../common/Modal";
 import type { FlagType } from "../../types";
 
 const INPUT =
-  "text-shell mt-1.5 w-full rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/60 focus:ring-1 focus:ring-accent/30";
-const LABEL = "text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700";
+  "text-shell mt-1.5 w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet focus:ring-1 focus:ring-violet/30";
+const LABEL = "text-shell text-[10px] font-semibold uppercase tracking-widest text-muted";
 
 export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; onCreated: (flagKey: string) => void }) {
   const { services, flags, createFlag, currentUser } = useStore();
@@ -51,36 +51,36 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
     <Modal title="Create flag" onClose={onClose}>
       <div className="space-y-4">
         <div>
-          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Key</label>
+          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Key</label>
           <input
             value={key}
             onChange={(e) => setKey(e.target.value.replace(/[^A-Za-z0-9._-]/g, ""))}
             placeholder="chargerBulkEditEnabled"
-            className="text-shell mt-1.5 w-full rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/60 focus:ring-1 focus:ring-accent/30"
+            className="text-shell mt-1.5 w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet focus:ring-1 focus:ring-violet/30"
           />
         </div>
 
         <div>
-          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Description</label>
+          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Description</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="What does this flag gate?"
-            className="mt-1.5 w-full resize-none rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/60 focus:ring-1 focus:ring-accent/30"
+            className="mt-1.5 w-full resize-none rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet focus:ring-1 focus:ring-violet/30"
           />
         </div>
 
         <div>
-          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Type</label>
+          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Type</label>
           <div className="mt-1.5 flex gap-2">
             {(["feature", "release"] as FlagType[]).map((t) => (
               <button
                 key={t}
                 onClick={() => setType(t)}
                 className={clsx(
-                  "text-shell flex-1 rounded-xl border px-3 py-2 text-xs font-medium uppercase tracking-wide transition-colors",
-                  type === t ? "border-accent bg-accent text-ink-950" : "border-ink-500 text-mist-500 hover:text-mist-300",
+                  "text-shell flex-1 rounded-md border px-3 py-2 text-xs font-medium uppercase tracking-wide transition-colors",
+                  type === t ? "border-ink bg-ink text-card" : "border-line text-muted hover:text-ink-2",
                 )}
               >
                 {t}
@@ -88,16 +88,16 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
             ))}
           </div>
           {type === "release" && (
-            <p className="mt-1.5 text-[11px] text-mist-700">Release flags left fully on for 30+ days are auto-flagged as candidates for removal.</p>
+            <p className="mt-1.5 text-[11px] text-muted">Release flags left fully on for 30+ days are auto-flagged as candidates for removal.</p>
           )}
         </div>
 
         <div>
-          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Requires flag (optional)</label>
+          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Requires flag (optional)</label>
           <select
             value={dependsOn}
             onChange={(e) => setDependsOn(e.target.value)}
-            className="text-shell mt-1.5 w-full rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none focus:border-accent/60"
+            className="text-shell mt-1.5 w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none focus:border-violet"
           >
             <option value="">None</option>
             {flags.map((f) => (
@@ -106,7 +106,7 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
               </option>
             ))}
           </select>
-          <p className="mt-1.5 text-[11px] text-mist-700">
+          <p className="mt-1.5 text-[11px] text-muted">
             Use it for deploy order, e.g. a frontend flag that requires its backend flag. It cannot be enabled in an environment until that flag is on there.
           </p>
         </div>
@@ -127,27 +127,27 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
         </div>
 
         <div>
-          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Assign to services</label>
-          <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-xl border border-ink-500 bg-ink-900 p-1.5">
+          <label className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Assign to services</label>
+          <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-md border border-line bg-frame p-1.5">
             {services.map((s) => (
-              <label key={s.id} className="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 hover:bg-ink-800">
-                <input type="checkbox" checked={serviceIds.includes(s.id)} onChange={() => toggleService(s.id)} className="h-3.5 w-3.5 accent-accent" />
-                <span className="text-shell text-xs text-mist-300">{s.key}</span>
+              <label key={s.id} className="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 hover:bg-hover">
+                <input type="checkbox" checked={serviceIds.includes(s.id)} onChange={() => toggleService(s.id)} className="h-3.5 w-3.5 accent-violet" />
+                <span className="text-shell text-xs text-ink-2">{s.key}</span>
               </label>
             ))}
           </div>
         </div>
 
-        {error && <p className="text-xs text-signal-critical">{error}</p>}
+        {error && <p className="text-xs text-problem">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button onClick={onClose} className="text-shell rounded-xl px-3.5 py-2 text-xs font-medium text-mist-500 hover:text-mist-200">
+          <button onClick={onClose} className="text-shell rounded-md px-3.5 py-2 text-xs font-medium text-muted hover:text-ink-2">
             Cancel
           </button>
           <button
             onClick={() => void submit()}
             disabled={!key.trim() || busy}
-            className="text-shell rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink-950 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Create flag
           </button>

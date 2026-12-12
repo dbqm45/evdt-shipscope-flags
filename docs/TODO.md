@@ -108,6 +108,13 @@ Niezależny przegląd `src/auth/`, strażnika uprawnień, konfiguracji nginx i e
 - [x] _(zrobione: Vitest + RTL, testy `businessLogic.ts`, `client.ts`, `store.tsx`; brak testów rollbacku, bo store go jeszcze nie ma)_ **Frontend nie ma testów.** Dodać Vitest + React Testing Library (`npm i -D vitest @testing-library/react jsdom`) i skrypt `test`. Zacząć od `store.tsx` (toggle, rollback, uprawnienia) i `client.ts` (fallback tylko przy błędzie sieci).
 - [x] _(zrobione: zastąpione przez `GET /api/health`)_ Usunąć szablonowe `AppController` i `AppService` („Hello World!”) albo zastąpić je endpointem health.
 
+### Wygląd suity (plan redesignu suity, pdi `docs/plan-redesign-suity.md` §6.4)
+
+- [x] _(zrobione: F1 — tokeny suity, Inter z własnego serwera, tylko jasny wygląd, bez przełącznika motywu; `frontend/src/lib/look.test.ts`)_ **Motyw Tailwind z własną, domyślnie ciemną paletą** zamiast tokenów suity.
+- [ ] **F2: powłoka suity.** Menu boczne (`dis-shell`) zamiast `TopBar` i `NavTabs`, `Badge` jako `StatusPill` z ikoną stanu; przyciski i pola z `components.css` (dziś wiele z nich ma krój mono, `text-shell`).
+- [ ] **F3: ekran flag według kanwy, Playwright z axe-core w CI.** Lokalny przebieg axe-core (WCAG 2.0/2.1 A i AA) po F1 nie zgłasza już problemów z kontrastem; zostały dwa `<select>` bez nazwy na ekranie flag (`select-name`) i jeden przycisk bez nazwy w Settings (`button-name`).
+- [ ] **F4: podział Settings** na Rules i Notifications jak w kanwie (zmienia trasy, osobny PR).
+
 ### Architektura i struktura kodu
 
 - [x] _(zrobione: pakiet workspace `@shipscope/shared` w `packages/shared`; dashboard czyta jego źródła, API skompilowany `dist`; `sync-shared` i `src/flags/shared/` usunięte)_ **Współdzielenie kodu przez kopiowanie plików** (`scripts/sync-shared.mjs`). Wygenerowane pliki w `src/flags/shared/` są commitowane i mogą się rozjechać ze źródłem (dziś są zgodne). Seed demo trafia do kodu produkcyjnego backendu. Lepiej wydzielić pakiet współdzielony (npm workspaces: `packages/shared`) albo przynajmniej sprawdzać w CI, że `sync:shared` nie zmienia plików.

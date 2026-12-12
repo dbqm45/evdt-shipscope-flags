@@ -3,11 +3,11 @@ import clsx from "clsx";
 type Tone = "on" | "off" | "warn" | "critical" | "info";
 
 const TONE_COLOR: Record<Tone, string> = {
-  on: "text-signal-on",
-  off: "text-signal-off",
-  warn: "text-signal-warn",
-  critical: "text-signal-critical",
-  info: "text-signal-info",
+  on: "text-ok",
+  off: "text-muted",
+  warn: "text-waiting",
+  critical: "text-problem",
+  info: "text-progress",
 };
 
 export function StatusDot({ tone, pulse = false, size = 8 }: { tone: Tone; pulse?: boolean; size?: number }) {

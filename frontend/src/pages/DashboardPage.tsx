@@ -46,10 +46,10 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-mist-100">Flags</h1>
-          <p className="mt-1 text-sm text-mist-500">Every feature and release flag: status per environment, who added it, and who changed it last.</p>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">Flags</h1>
+          <p className="mt-1 text-sm text-muted">Every feature and release flag: status per environment, who added it, and who changed it last.</p>
           {needAttention > 0 && (
-            <p className="mt-1 text-xs text-signal-warn">
+            <p className="mt-1 text-xs text-waiting">
               {needAttention} {needAttention === 1 ? "flag needs" : "flags need"} attention{sort === "attention" && " — listed first"}.
             </p>
           )}
@@ -57,7 +57,7 @@ export function DashboardPage() {
         {canEditFlags(role) && (
           <button
             onClick={() => setCreating(true)}
-            className="text-shell flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink-950 transition-opacity hover:opacity-90"
+            className="text-shell flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90"
           >
             <IconPlus width={14} height={14} />
             Create flag
@@ -67,24 +67,24 @@ export function DashboardPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-72">
-          <IconSearch width={14} height={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mist-700" />
+          <IconSearch width={14} height={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search flags…"
-            className="text-shell w-full rounded-xl border border-ink-600 bg-ink-850 py-2 pl-8 pr-3 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/50"
+            className="text-shell w-full rounded-md border border-line bg-card py-2 pl-8 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-violet"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <div role="group" aria-label="View" className="flex rounded-xl border border-ink-600 p-0.5">
+          <div role="group" aria-label="View" className="flex rounded-md border border-line p-0.5">
             {(["flags", "services"] as const).map((v) => (
               <button
                 key={v}
                 aria-pressed={view === v}
                 onClick={() => setView(v)}
                 className={clsx(
-                  "text-shell rounded-lg px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide transition-colors",
-                  view === v ? "bg-accent text-ink-950" : "text-mist-500 hover:text-mist-300",
+                  "text-shell rounded-sm px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide transition-colors",
+                  view === v ? "bg-ink text-card" : "text-muted hover:text-ink-2",
                 )}
               >
                 {v === "flags" ? "By flag" : "By service"}
@@ -95,7 +95,7 @@ export function DashboardPage() {
             aria-label="Sort"
             value={sort}
             onChange={(e) => setSort(e.target.value as "attention" | "newest")}
-            className="text-shell rounded-xl border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-mist-300 outline-none"
+            className="text-shell rounded-md border border-line bg-card px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-ink-2 outline-none"
           >
             <option value="attention">Needs attention first</option>
             <option value="newest">Newest first</option>
@@ -103,7 +103,7 @@ export function DashboardPage() {
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value as LifecycleStage | "all")}
-            className="text-shell rounded-xl border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-mist-300 outline-none"
+            className="text-shell rounded-md border border-line bg-card px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-ink-2 outline-none"
           >
             <option value="all">All stages</option>
             {(Object.keys(LIFECYCLE_LABEL) as LifecycleStage[]).map((s) => (
@@ -116,7 +116,7 @@ export function DashboardPage() {
             <select
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="text-shell rounded-xl border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-mist-300 outline-none"
+              className="text-shell rounded-md border border-line bg-card px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-ink-2 outline-none"
             >
               <option value="all">All tags</option>
               {allTags.map((t) => (
@@ -131,8 +131,8 @@ export function DashboardPage() {
               key={f.value}
               onClick={() => setTypeFilter(f.value)}
               className={clsx(
-                "text-shell rounded-xl border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
-                typeFilter === f.value ? "border-accent bg-accent text-ink-950" : "border-ink-600 text-mist-500 hover:text-mist-300",
+                "text-shell rounded-md border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
+                typeFilter === f.value ? "border-ink bg-ink text-card" : "border-line text-muted hover:text-ink-2",
               )}
             >
               {f.label}

@@ -4,9 +4,9 @@ import { Badge } from "../components/common/Badge";
 import type { Service } from "../types";
 
 const INPUT =
-  "text-shell w-full rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/60 disabled:opacity-60";
-const TH = "text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700";
-const BUTTON = "text-shell rounded-xl border border-ink-500 px-2.5 py-1.5 text-[11px] font-semibold text-mist-300 hover:text-mist-100 disabled:opacity-40";
+  "text-shell w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet disabled:opacity-60";
+const TH = "text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted";
+const BUTTON = "text-shell rounded-md border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink disabled:opacity-40";
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -27,7 +27,7 @@ function CredentialBadge({ service }: { service: Service }) {
       <span className="flex flex-col items-start gap-1">
         <Badge tone="warn">rotating</Badge>
         {service.previousCredentialExpiresAt && (
-          <span className="text-[11px] text-mist-700">old one works until {dateTime(service.previousCredentialExpiresAt)}</span>
+          <span className="text-[11px] text-muted">old one works until {dateTime(service.previousCredentialExpiresAt)}</span>
         )}
       </span>
     );
@@ -38,15 +38,15 @@ function CredentialBadge({ service }: { service: Service }) {
 function IssuedToken({ serviceKey, token, onDone }: { serviceKey: string; token: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <section role="status" className="space-y-3 rounded-2xl border border-signal-warn/40 bg-signal-warn-dim/20 p-5">
+    <section role="status" className="space-y-3 rounded-2xl border border-waiting-line bg-waiting-bg p-5">
       <div>
-        <h2 className="text-sm font-semibold text-mist-100">New credential for {serviceKey}</h2>
-        <p className="mt-1 text-xs text-mist-500">
+        <h2 className="text-sm font-semibold text-ink">New credential for {serviceKey}</h2>
+        <p className="mt-1 text-xs text-muted">
           Copy it now into the service's secret store: it is not shown again. The service sends it as <code>Authorization: Bearer …</code> to{" "}
           <code>GET /api/v1/sdk/flags</code>.
         </p>
       </div>
-      <code className="text-shell block break-all rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100">{token}</code>
+      <code className="text-shell block break-all rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink">{token}</code>
       <div className="flex gap-2">
         <button
           className={BUTTON}
@@ -107,8 +107,8 @@ export function ServicesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-mist-100">Services</h1>
-        <p className="mt-1 text-sm text-mist-500">Services that read flags, each with its own credential. A service sees only the flags assigned to it.</p>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Services</h1>
+        <p className="mt-1 text-sm text-muted">Services that read flags, each with its own credential. A service sees only the flags assigned to it.</p>
       </div>
 
       {issued && <IssuedToken {...issued} onDone={() => setIssued(null)} />}
@@ -122,32 +122,32 @@ export function ServicesPage() {
           }}
         >
           <label className="min-w-48 flex-1">
-            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Service key</span>
+            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Service key</span>
             <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="evapl-service-frontend" className={`${INPUT} mt-1.5`} />
           </label>
           <label className="min-w-48 flex-1">
-            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Name (optional)</span>
+            <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Name (optional)</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="same as the key" className={`${INPUT} mt-1.5`} />
           </label>
           <button
             type="submit"
             disabled={busy || !key.trim()}
-            className="text-shell rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Register service
           </button>
         </form>
       )}
       {error && (
-        <p role="alert" className="text-xs text-signal-critical">
+        <p role="alert" className="text-xs text-problem">
           {error}
         </p>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-ink-600 bg-ink-850 shadow-panel">
+      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-panel">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-ink-600 bg-ink-800/60 text-left">
+            <tr className="border-b border-line bg-hover/60 text-left">
               <th className={TH}>Service</th>
               <th className={TH}>Flags</th>
               <th className={TH}>Credential</th>
@@ -156,19 +156,19 @@ export function ServicesPage() {
               {isAdmin && <th className={TH} />}
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-700/60">
+          <tbody className="divide-y divide-line-soft">
             {services.map((s) => (
-              <tr key={s.id} className="hover:bg-ink-800/30">
+              <tr key={s.id} className="hover:bg-hover/30">
                 <td className="px-4 py-2.5">
-                  <p className="text-shell text-xs text-mist-100">{s.key}</p>
-                  {s.name !== s.key && <p className="text-xs text-mist-500">{s.name}</p>}
+                  <p className="text-shell text-xs text-ink">{s.key}</p>
+                  {s.name !== s.key && <p className="text-xs text-muted">{s.name}</p>}
                 </td>
-                <td className="text-shell px-4 py-2.5 text-xs text-mist-300">{flagCount(s.id)}</td>
+                <td className="text-shell px-4 py-2.5 text-xs text-ink-2">{flagCount(s.id)}</td>
                 <td className="px-4 py-2.5">
                   <CredentialBadge service={s} />
                 </td>
-                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-mist-500">{s.hasCredential ? dateTime(s.credentialLastRotated) : "—"}</td>
-                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-mist-500" title={s.lastCheckInAt && dateTime(s.lastCheckInAt)}>
+                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-muted">{s.hasCredential ? dateTime(s.credentialLastRotated) : "—"}</td>
+                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-muted" title={s.lastCheckInAt && dateTime(s.lastCheckInAt)}>
                   {sinceText(s.lastCheckInAt)}
                 </td>
                 {isAdmin && (
@@ -194,7 +194,7 @@ export function ServicesPage() {
             ))}
             {services.length === 0 && (
               <tr>
-                <td colSpan={isAdmin ? 6 : 5} className="px-4 py-8 text-center text-xs text-mist-700">
+                <td colSpan={isAdmin ? 6 : 5} className="px-4 py-8 text-center text-xs text-muted">
                   No services registered yet.
                 </td>
               </tr>
@@ -203,11 +203,9 @@ export function ServicesPage() {
         </table>
       </div>
       {isAdmin ? (
-        <p className="text-xs text-mist-500">
-          After a rotation the old credential keeps working for 24 hours, so the service can be redeployed with the new one.
-        </p>
+        <p className="text-xs text-muted">After a rotation the old credential keeps working for 24 hours, so the service can be redeployed with the new one.</p>
       ) : (
-        <p className="text-xs text-mist-500">Only Admins can register services and rotate their credentials.</p>
+        <p className="text-xs text-muted">Only Admins can register services and rotate their credentials.</p>
       )}
     </div>
   );

@@ -5,7 +5,9 @@ import { dirname, join, relative, sep } from "node:path";
 
 // The marks of the suite's applications: the file name is the client id in the suite's identity service.
 export const MARKS = ["di-admin", "di-channels", "di-decision", "di-definition", "di-quality", "di-release", "di-release-control", "sprintdeck"];
-export const FILES = ["tokens.css", "components.css", ...MARKS.map((m) => `marks/${m}.svg`), "icons/grid.svg"];
+// The Inter fonts the tokens name (--font-sans), served by this application itself: the CSP allows no font host.
+export const FONTS = ["fonts/OFL.txt", "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2"];
+export const FILES = ["tokens.css", "components.css", ...MARKS.map((m) => `marks/${m}.svg`), "icons/grid.svg", ...FONTS];
 
 /** Validates the pin; throws naming the problem. */
 export function parseDesignPin(pin) {
