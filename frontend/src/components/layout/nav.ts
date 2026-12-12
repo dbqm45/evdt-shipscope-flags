@@ -1,14 +1,15 @@
 import type { ComponentType, SVGProps } from "react";
-import { IconAuditLog, IconFlag, IconServices, IconSettings } from "../icons";
+import { IconAuditLog, IconFlag, IconNotifications, IconRules, IconServices } from "../icons";
 
 export const APP_NAME = "DI Release Control";
 
-/** The pages, under the addresses they always had (C2 of the suite redesign); the sidebar lists them in this order. */
+/** The pages, in the canvas's order (C2 of the suite redesign: Settings became Rules and Notifications; /settings leads to Rules). */
 export const NAV_ITEMS: { to: string; label: string; end?: boolean; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { to: "/", label: "Flags", end: true, Icon: IconFlag },
   { to: "/services", label: "Services", Icon: IconServices },
+  { to: "/rules", label: "Rules", Icon: IconRules },
   { to: "/audit-log", label: "Audit log", Icon: IconAuditLog },
-  { to: "/settings", label: "Settings", Icon: IconSettings },
+  { to: "/notifications", label: "Notifications", Icon: IconNotifications },
 ];
 
 /** The page for an address: the longest matching item, else Flags. */

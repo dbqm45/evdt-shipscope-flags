@@ -113,7 +113,7 @@ Niezależny przegląd `src/auth/`, strażnika uprawnień, konfiguracji nginx i e
 - [x] _(zrobione: F1 — tokeny suity, Inter z własnego serwera, tylko jasny wygląd, bez przełącznika motywu; `frontend/src/lib/look.test.ts`)_ **Motyw Tailwind z własną, domyślnie ciemną paletą** zamiast tokenów suity.
 - [x] _(zrobione: F2 — `AppShell` z menu bocznym `dis-shell`, `StatusPill` i `Tag` z ikonami suity, przyciski i pola `dis-btn`/`dis-input`, strona logowania jak w suicie; `AppShell.test.tsx`, `StatusPill.test.tsx`)_ **Powłoka suity.** Menu boczne zamiast `TopBar` i `NavTabs`, `Badge` jako `StatusPill`, przyciski i pola z `components.css` zamiast kroju mono.
 - [x] _(zrobione: F3 — nagłówek z szybkimi filtrami, baner „co wymaga uwagi”, tabela i trzy karty jak w kanwie; nazwy dla pól i przełączników, etykiety w oknie nowej flagi, `role="dialog"`; tabela przewija się w karcie na telefonie; `frontend/browser-test/accessibility.test.mjs` w CI)_ **Ekran flag według kanwy, Playwright z axe-core w CI.** Bez procentowego rolloutu i ostrzeżenia „FE on, BE off” z kanwy: aplikacja nie ma tych danych.
-- [ ] **F4: podział Settings** na Rules i Notifications jak w kanwie (zmienia trasy, osobny PR).
+- [x] _(zrobione: F4 — strony „Rules” (`/rules`: próg kandydatów do usunięcia i lista reguł z `rules.ts`, sprawdzana testem) i „Notifications” (`/notifications`: webhook i flagi powiadamiane pojedynczo); `/settings` prowadzi na `/rules`; API bez zmian)_ **Podział Settings** na Rules i Notifications jak w kanwie.
 
 ### Architektura i struktura kodu
 
