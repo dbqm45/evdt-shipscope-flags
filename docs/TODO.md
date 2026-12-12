@@ -111,8 +111,8 @@ Niezależny przegląd `src/auth/`, strażnika uprawnień, konfiguracji nginx i e
 ### Wygląd suity (plan redesignu suity, pdi `docs/plan-redesign-suity.md` §6.4)
 
 - [x] _(zrobione: F1 — tokeny suity, Inter z własnego serwera, tylko jasny wygląd, bez przełącznika motywu; `frontend/src/lib/look.test.ts`)_ **Motyw Tailwind z własną, domyślnie ciemną paletą** zamiast tokenów suity.
-- [ ] **F2: powłoka suity.** Menu boczne (`dis-shell`) zamiast `TopBar` i `NavTabs`, `Badge` jako `StatusPill` z ikoną stanu; przyciski i pola z `components.css` (dziś wiele z nich ma krój mono, `text-shell`).
-- [ ] **F3: ekran flag według kanwy, Playwright z axe-core w CI.** Lokalny przebieg axe-core (WCAG 2.0/2.1 A i AA) po F1 nie zgłasza już problemów z kontrastem; zostały dwa `<select>` bez nazwy na ekranie flag (`select-name`) i jeden przycisk bez nazwy w Settings (`button-name`).
+- [x] _(zrobione: F2 — `AppShell` z menu bocznym `dis-shell`, `StatusPill` i `Tag` z ikonami suity, przyciski i pola `dis-btn`/`dis-input`, strona logowania jak w suicie; `AppShell.test.tsx`, `StatusPill.test.tsx`)_ **Powłoka suity.** Menu boczne zamiast `TopBar` i `NavTabs`, `Badge` jako `StatusPill`, przyciski i pola z `components.css` zamiast kroju mono.
+- [ ] **F3: ekran flag według kanwy, Playwright z axe-core w CI.** Lokalny przebieg axe-core (WCAG 2.0/2.1 A i AA) po F1 nie zgłasza już problemów z kontrastem; zostały dwa `<select>` bez nazwy na ekranie flag (`select-name`), jeden przycisk bez nazwy w Settings (`button-name`) oraz w szufladzie flagi trzy przełączniki środowisk bez nazwy (`button-name`) i cztery `<select>` „Reads flag from” (`select-name`). Na telefonie tabela flag jest przycięta (kolumny środowisk poza kartą).
 - [ ] **F4: podział Settings** na Rules i Notifications jak w kanwie (zmienia trasy, osobny PR).
 
 ### Architektura i struktura kodu

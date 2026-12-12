@@ -11,8 +11,6 @@ import { appInitials, groupApps, isSuiteAppsList, markOf, safeAppUrl, type Suite
 // Read from disk: Vitest empties a CSS import, ?raw included, and Vite turns new URL(…, import.meta.url) into an asset.
 const read = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
 const components = read("../design/components.css");
-const grid = read("../design/icons/grid.svg");
-const switcherSource = read("../components/layout/SuiteSwitcher.tsx");
 
 const LIST: SuiteAppsList = {
   organization: "acme",
@@ -72,13 +70,5 @@ describe("the suite app switcher's rules", () => {
     const marks = { "../../design/marks/di-release-control.svg": "data:image/svg+xml,x" };
     expect(markOf("di-release-control", marks)).toBe("data:image/svg+xml,x");
     expect(markOf("new-app", marks)).toBeNull();
-  });
-
-  it("SW-07: the grid icon is the copy's", () => {
-    const circles = [...grid.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="([\d.]+)"\/>/g)].map((m) => [m[1], m[2], m[3]]);
-    expect(circles).toHaveLength(9);
-    expect(new Set(circles.map((c) => c[2]))).toEqual(new Set(["1.6"]));
-    expect(switcherSource).toContain("[5, 12, 19].flatMap((cy) => [5, 12, 19].map((cx) =>");
-    expect(new Set(circles.flatMap((c) => [c[0], c[1]]))).toEqual(new Set(["5", "12", "19"]));
   });
 });

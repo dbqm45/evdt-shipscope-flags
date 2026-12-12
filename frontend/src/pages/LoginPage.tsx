@@ -1,11 +1,11 @@
-import { motion } from "framer-motion";
 import { useState } from "react";
 import { api, failureReason } from "../api/client";
-import { IconAlertTriangle, IconBolt } from "../components/icons";
+import mark from "../design/marks/di-release-control.svg?url";
+import { SuiteIcon } from "../components/common/suiteIcons";
 import { LOGIN_ERRORS } from "../lib/loginErrors";
 import type { SignedInUser } from "../types";
 
-const INPUT = "text-shell w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet";
+const INPUT = "dis-input w-full";
 
 /**
  * Emergency Admin sign-in for an identity-provider outage (PRD FR-002): the password from the secrets vault and a
@@ -29,8 +29,8 @@ function BreakGlassForm({ onSignedIn }: { onSignedIn: (user: SignedInUser) => vo
   }
 
   return (
-    <details className="group rounded-md border border-line px-3 py-2.5 text-xs text-muted">
-      <summary className="cursor-pointer select-none text-ink-2">Identity provider down? Emergency access</summary>
+    <details className="dis-fieldset text-sm text-muted">
+      <summary className="cursor-pointer select-none font-medium text-ink-2">Identity provider down? Emergency access</summary>
       <form
         className="mt-3 space-y-2.5"
         onSubmit={(e) => {
@@ -43,17 +43,17 @@ function BreakGlassForm({ onSignedIn }: { onSignedIn: (user: SignedInUser) => vo
           audit log and announced on the notification channel.
         </p>
         <label className="block">
-          <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Break-glass password</span>
-          <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={`${INPUT} mt-1`} />
+          <span className="dis-label">Break-glass password</span>
+          <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={`${INPUT} mt-1.5`} />
         </label>
         <label className="block">
-          <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Reason (kept in the audit log)</span>
+          <span className="dis-label">Reason (kept in the audit log)</span>
           <textarea
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. SSO outage, prod flag must be turned off"
-            className={`${INPUT} mt-1 resize-none`}
+            className={`${INPUT} mt-1.5 resize-none`}
           />
         </label>
         {error && (
@@ -64,7 +64,7 @@ function BreakGlassForm({ onSignedIn }: { onSignedIn: (user: SignedInUser) => vo
         <button
           type="submit"
           disabled={busy || !password || reason.trim().length < 10}
-          className="text-shell w-full rounded-md border border-problem-line py-2 text-xs font-semibold text-problem transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="dis-btn dis-btn--danger w-full disabled:cursor-not-allowed disabled:opacity-40"
         >
           Sign in with break-glass
         </button>
@@ -93,60 +93,54 @@ export function LoginPage({
   onSignedIn?: (user: SignedInUser) => void;
 }) {
   return (
-    <div className="grain relative flex min-h-screen items-center justify-center overflow-hidden bg-frame">
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="relative z-10 w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="flex items-center justify-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-violet-soft text-violet">
-              <IconBolt width={18} height={18} />
-            </div>
-            <span className="text-2xl tracking-tight">
-              <span className="font-bold text-ink">ShipScope</span>
-              <span className="font-light text-muted"> — Flags</span>
-            </span>
-          </div>
-          <p className="text-shell mt-2 text-[12px] text-muted">Flag control · engineering pilot</p>
-        </div>
-
-        <div className="space-y-4 rounded-2xl border border-line bg-card p-6">
+    <main className="dis-solo">
+      <div className="mb-6 flex items-center gap-3">
+        <span className="dis-mark-tile dis-mark-tile--lg">
+          <img src={mark} alt="" />
+        </span>
+        <span className="flex flex-col">
+          <span className="text-lg font-semibold text-ink">DI Release Control</span>
+          <span className="text-sm text-muted">DI Suite · flag control per environment</span>
+        </span>
+      </div>
+      <section className="dis-frame">
+        <div className="dis-card dis-card--pad-lg flex flex-col gap-4">
+          <h1 className="dis-h2 m-0">{demo ? "Look around with demo data" : "Sign in"}</h1>
           {error && (
-            <div role="alert" className="flex gap-2 rounded-md border border-problem-line px-3 py-2.5 text-xs text-ink-2">
-              <IconAlertTriangle width={14} height={14} className="mt-0.5 shrink-0 text-problem" />
-              <p>{(Object.hasOwn(LOGIN_ERRORS, error) && LOGIN_ERRORS[error]) || error}</p>
+            <div role="alert" className="dis-banner dis-banner--problem m-0">
+              <span className="dis-attn__icon dis-attn__icon--problem">
+                <SuiteIcon name="problem" />
+              </span>
+              <p className="dis-banner__text m-0">{(Object.hasOwn(LOGIN_ERRORS, error) && LOGIN_ERRORS[error]) || error}</p>
             </div>
           )}
           {demo ? (
             <>
-              <div role="note" className="flex gap-2 rounded-md border border-waiting-line bg-waiting-bg px-3 py-2.5 text-xs text-ink-2">
-                <IconAlertTriangle width={14} height={14} className="mt-0.5 shrink-0 text-waiting" />
-                <p>
-                  <span className="font-semibold text-waiting">The API is not reachable.</span> You can look around with demo data; changes stay in this browser
-                  and nothing is saved.
-                </p>
+              <div role="note" className="dis-banner dis-banner--waiting m-0">
+                <span className="dis-attn__icon dis-attn__icon--waiting">
+                  <SuiteIcon name="waiting" />
+                </span>
+                <div className="dis-banner__text">
+                  <div className="dis-banner__title">The API is not reachable.</div>
+                  <div>You can look around with demo data; changes stay in this browser and nothing is saved.</div>
+                </div>
               </div>
-              <button
-                onClick={onOpenDemo}
-                className="text-shell flex w-full items-center justify-center gap-2 rounded-md bg-ink py-2.5 text-sm font-semibold text-card transition-opacity hover:opacity-90"
-              >
+              <button type="button" onClick={onOpenDemo} className="dis-btn dis-btn--primary w-full">
                 Open the demo
               </button>
             </>
           ) : (
             <>
-              <p className="text-xs text-muted">Sign in with your company account. Your role (Viewer, Editor or Admin) comes from it.</p>
-              <a
-                href={api.loginUrl}
-                className="text-shell flex w-full items-center justify-center gap-2 rounded-md bg-ink py-2.5 text-sm font-semibold text-card transition-opacity hover:opacity-90"
-              >
+              <p className="m-0 text-sm text-muted">Sign in with your company account. Your role (Viewer, Editor or Admin) comes from it.</p>
+              <a href={api.loginUrl} className="dis-btn dis-btn--primary w-full">
                 Sign in with SSO
               </a>
               {breakGlass && onSignedIn && <BreakGlassForm onSignedIn={onSignedIn} />}
             </>
           )}
         </div>
-
-        <p className="text-shell mt-6 text-center text-[10px] text-muted">5 pilot services · test → qa → prod</p>
-      </motion.div>
-    </div>
+      </section>
+      <p className="mt-4 text-center text-xs text-muted">Promotion order test → qa → prod</p>
+    </main>
   );
 }

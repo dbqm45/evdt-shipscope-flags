@@ -1,30 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
+import { SuiteIcon } from "../common/suiteIcons";
 import { appInitials, groupApps, isSuiteAppsList, markOf, safeAppUrl, type SuiteApp, type SuiteAppsList } from "../../lib/suiteApps";
 
 // The suite's app switcher (di-contract 0.38.0): a grid button opening the person's applications in the suite. Its look
 // is the pinned copy in ../../design/ (scripts/sync-design.mjs), imported by src/index.css.
 const MARKS = import.meta.glob("../../design/marks/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const LABEL = "DI Suite applications";
-
-/** design/icons/grid.svg, as the copy has it. */
-function GridIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {[5, 12, 19].flatMap((cy) => [5, 12, 19].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.6" />))}
-    </svg>
-  );
-}
 
 function Tile({ app, current, note }: { app: SuiteApp; current: string; note?: string }) {
   const mark = markOf(app.app, MARKS);
@@ -62,14 +44,10 @@ export function SuiteSwitcherMenu({ list, open, onToggle }: { list: SuiteAppsLis
   const { mine, more } = groupApps(list);
   return (
     <details className="dis-menu-pop" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
-      <summary
-        aria-label={LABEL}
-        title={LABEL}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-line bg-card text-ink-2 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
-        <GridIcon />
+      <summary aria-label={LABEL} title={LABEL} className="dis-iconbtn">
+        <SuiteIcon name="grid" />
       </summary>
-      <div className="dis-switcher font-sans text-left text-sm text-[var(--ink)]">
+      <div className="dis-switcher text-left">
         <div className="dis-switcher__head">
           <span className="dis-switcher__title">DI Suite</span>
           <span className="dis-muted">{list.organization}</span>

@@ -30,7 +30,7 @@ describe("ServiceMatrix", () => {
     render(<ServiceMatrix flags={flags} onSelect={onSelect} />);
 
     const api = within(screen.getByRole("region", { name: "orders-api" }));
-    expect(api.getAllByText("drift")).toHaveLength(1);
+    expect(api.getAllByText("Drift")).toHaveLength(1);
     within(screen.getByRole("region", { name: "shop-web" })).getByText("build-time + runtime");
     within(screen.getByRole("region", { name: "Not read by any service" })).getByText("orphan");
 

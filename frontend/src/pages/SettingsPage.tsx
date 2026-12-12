@@ -40,14 +40,14 @@ function StaleThresholdSection() {
             disabled={!isAdmin || busy}
             onChange={(e) => setDraft(e.target.value)}
             aria-label="Stale threshold in days"
-            className="text-shell w-20 rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none focus:border-violet disabled:opacity-60"
+            className="dis-input w-20 disabled:opacity-60"
           />
           days
         </label>
         <button
           onClick={() => void save()}
           disabled={!isAdmin || busy || days === String(staleThresholdDays)}
-          className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="dis-btn dis-btn--primary disabled:cursor-not-allowed disabled:opacity-40"
         >
           Save
         </button>
@@ -123,8 +123,8 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Settings</h1>
-        <p className="mt-1 text-sm text-muted">Get told the moment a flag changes in production.</p>
+        <h1 className="dis-h1">Settings</h1>
+        <p className="dis-lead mb-0">Get told the moment a flag changes in production.</p>
       </div>
 
       <StaleThresholdSection />
@@ -151,13 +151,13 @@ export function SettingsPage() {
         </div>
 
         <label className="block">
-          <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Webhook URL</span>
+          <span className="dis-label">Webhook URL</span>
           <input
             value={webhookUrl}
             disabled={!editable}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder="https://hooks.slack.com/services/…"
-            className="text-shell mt-1.5 w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet disabled:opacity-60"
+            className="dis-input mt-1.5 w-full disabled:opacity-60"
           />
           <span className="mt-1.5 block text-[11px] text-muted">
             The saved URL is a secret, so only its start and end are shown. Paste a new one to replace it.
@@ -165,17 +165,13 @@ export function SettingsPage() {
         </label>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => void save()}
-            disabled={!editable || busy}
-            className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
+          <button onClick={() => void save()} disabled={!editable || busy} className="dis-btn dis-btn--primary disabled:cursor-not-allowed disabled:opacity-40">
             Save
           </button>
           <button
             onClick={() => void sendTest()}
             disabled={!editable || busy || !webhookUrl}
-            className="text-shell rounded-md border border-line px-3.5 py-2 text-xs font-semibold text-ink-2 hover:text-ink disabled:opacity-40"
+            className="dis-btn disabled:cursor-not-allowed disabled:opacity-40"
           >
             Send test message
           </button>

@@ -4,6 +4,7 @@ import { ENVIRONMENTS, type Environment, type Flag } from "../../types";
 import { BuildTimeBadge, DriftBadge, LifecycleBadge, ReviewBadge, StaleBadge, TypeBadge } from "./FlagBadges";
 import { IconChevronRight } from "../icons";
 import { buildTimeIssues, driftRisks, isReviewOverdue, isStaleCandidate } from "../../lib/businessLogic";
+import { ENV_LABEL } from "../../lib/labels";
 import { useStore } from "../../state/useStore";
 
 function relativeTime(iso: string): string {
@@ -21,12 +22,12 @@ function latestChange(flag: Flag) {
   return { env, ...flag.environments[env] };
 }
 
-const TH = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted";
+const TH = "px-4 py-3 text-left text-[13px] font-medium text-ink-2";
 
 function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">{label}</p>
+      <p className="dis-label">{label}</p>
       <div className="mt-1 text-xs">{children}</div>
     </div>
   );
@@ -55,7 +56,7 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
             <th className={TH}>Stage</th>
             {ENVIRONMENTS.map((e) => (
               <th key={e} className={TH}>
-                {e}
+                {ENV_LABEL[e]}
               </th>
             ))}
             <th className="px-4 py-3" />
@@ -95,7 +96,7 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
                     const s = flag.environments[e];
                     return (
                       <td key={e} className="px-4 py-3.5">
-                        <span className={clsx("text-shell inline-flex items-center gap-1.5 text-xs font-semibold", s.enabled ? "text-ok" : "text-muted")}>
+                        <span className={clsx("inline-flex items-center gap-1.5 text-xs font-semibold", s.enabled ? "text-ok" : "text-muted")}>
                           <span className={clsx("h-1.5 w-1.5 rounded-full", s.enabled ? "bg-ok-dot" : "bg-neutral-dot")} />
                           {s.enabled ? "ON" : "OFF"}
                         </span>
@@ -122,7 +123,7 @@ export function FlagTable({ flags, onSelect }: { flags: Flag[]; onSelect: (flagK
                     <td colSpan={7} className="px-4 py-3.5">
                       <div className="grid grid-cols-2 gap-x-8 gap-y-3 pl-1 sm:grid-cols-4">
                         <Meta label="Owner">
-                          <p className="text-shell text-ink-2">{flag.owner ?? "—"}</p>
+                          <p className="text-ink-2">{flag.owner ?? "—"}</p>
                         </Meta>
                         <Meta label="Added">
                           <p className="text-ink-2">{flag.createdBy}</p>

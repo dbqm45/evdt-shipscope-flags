@@ -3,8 +3,7 @@ import { ENVIRONMENTS, type Environment, type Flag, type FlagServiceBinding, typ
 import { driftRisks } from "../../lib/businessLogic";
 import { serviceLabel } from "../../lib/labels";
 import { useStore } from "../../state/useStore";
-import { Badge } from "../common/Badge";
-import { IconAlertTriangle } from "../icons";
+import { StatusPill } from "../common/StatusPill";
 
 const READ_MODE_LABEL: Record<ReadMode, string> = {
   runtime: "runtime only",
@@ -46,17 +45,16 @@ export function BindingCard({
     <div className="rounded-md border border-line bg-card/60 px-3.5 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-shell truncate text-sm text-ink">{svc.name}</p>
+          <p className="truncate text-sm font-medium text-ink">{svc.name}</p>
           <p className="text-shell text-[11px] text-muted">{svc.key}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {drift.length > 0 && (
-            <Badge tone="critical" title={`May disagree with the flag in ${drift.map((r) => r.environment).join(", ")}`}>
-              <IconAlertTriangle width={10} height={10} />
-              drift
-            </Badge>
+            <StatusPill state="problem" title={`May disagree with the flag in ${drift.map((r) => r.environment).join(", ")}`}>
+              Drift
+            </StatusPill>
           )}
-          {binding.removedFromCode && <Badge tone="on">removed from code</Badge>}
+          {binding.removedFromCode && <StatusPill state="ok">Removed from code</StatusPill>}
         </div>
       </div>
 
@@ -67,7 +65,7 @@ export function BindingCard({
             value={binding.readMode}
             disabled={!editable}
             onChange={(e) => onChange({ readMode: e.target.value as ReadMode })}
-            className="text-shell rounded-sm border border-line bg-frame px-2 py-1 text-[11px] text-ink outline-none focus:border-violet disabled:opacity-50"
+            className="dis-input dis-input--sm disabled:opacity-50"
           >
             {(Object.keys(READ_MODE_LABEL) as ReadMode[]).map((m) => (
               <option key={m} value={m}>
@@ -102,7 +100,7 @@ export function BindingCard({
                         : "Matches runtime"
                   }
                   className={clsx(
-                    "text-shell rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-default",
+                    "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-default",
                     value === undefined && "border-dashed border-line text-muted",
                     value !== undefined && !mismatch && "border-line text-ink-2",
                     mismatch && "border-waiting-line bg-waiting-bg text-waiting",
