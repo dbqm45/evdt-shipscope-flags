@@ -132,7 +132,7 @@ Lista flag jest domyślnie ułożona według tego, co wymaga uwagi („Needs att
 
 **Powiadomienia (zakładka „Settings”).** Można podać adres webhooka (zgodny ze Slackiem). Gdy powiadomienia są włączone, każda zmiana dowolnej flagi na produkcji powoduje wysłanie wiadomości, np. „b2cCustomersEnabled was turned ON in PROD by m.chen”. Wiadomość wysyła serwer, więc dotyczy także zmian wykonanych poza ekranem aplikacji. Przycisk „Send test message” pozwala sprawdzić połączenie. Adres musi zaczynać się od `https://` i nie może wskazywać na adres w sieci wewnętrznej (serwer to sprawdza przy zapisie i przed każdą wysyłką; zmienna `NOTIFY_WEBHOOK_HOSTS` pozwala zawęzić listę dozwolonych hostów lub dopuścić wewnętrzny serwer czatu). Zapisany adres jest poufny, więc aplikacja pokazuje tylko jego początek i koniec. Admin może też włączyć powiadomienia tylko dla wybranej flagi (pole „Notify about prod changes of this flag” w jej panelu); działają one także wtedy, gdy powiadomienia dla wszystkich flag są wyłączone. Nieudaną wysyłkę serwer ponawia dwa razy (po 2 i 10 sekundach), a gdy i to zawiedzie, zapisuje w dzienniku zmian wpis „notification failed” z powodem.
 
-**Motyw jasny i ciemny.** Przycisk z ikoną księżyca lub słońca w nagłówku przełącza wygląd aplikacji. Wybór jest zapamiętywany w przeglądarce.
+**Wygląd.** Aplikacja ma wygląd Delivery Intelligence Suite: tylko jasny, z kolorami, krojem Inter i zaokrągleniami z tokenów suity (przypięta kopia `dbqm45/di-contract` `design/` w `frontend/src/design/`). Ciemnego motywu i przełącznika motywu już nie ma.
 
 ## 7. Role użytkowników
 

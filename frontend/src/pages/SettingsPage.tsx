@@ -22,15 +22,15 @@ function StaleThresholdSection() {
   }
 
   return (
-    <section className="max-w-2xl space-y-4 rounded-3xl border border-ink-600 bg-ink-850 p-6">
+    <section className="max-w-2xl space-y-4 rounded-3xl border border-line bg-card p-6">
       <div>
-        <h2 className="text-sm font-semibold text-mist-100">Removal candidates</h2>
-        <p className="mt-1 text-xs text-mist-500">
+        <h2 className="text-sm font-semibold text-ink">Removal candidates</h2>
+        <p className="mt-1 text-xs text-muted">
           A release flag that has been ON in every environment for longer than this is marked “candidate for removal” and listed under “to clean up”.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs text-mist-300">
+        <label className="flex items-center gap-2 text-xs text-ink-2">
           After
           <input
             type="number"
@@ -40,20 +40,20 @@ function StaleThresholdSection() {
             disabled={!isAdmin || busy}
             onChange={(e) => setDraft(e.target.value)}
             aria-label="Stale threshold in days"
-            className="text-shell w-20 rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none focus:border-accent/60 disabled:opacity-60"
+            className="text-shell w-20 rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none focus:border-violet disabled:opacity-60"
           />
           days
         </label>
         <button
           onClick={() => void save()}
           disabled={!isAdmin || busy || days === String(staleThresholdDays)}
-          className="text-shell rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           Save
         </button>
-        {message && <span className={message.tone === "ok" ? "text-xs text-signal-on" : "text-xs text-signal-critical"}>{message.text}</span>}
+        {message && <span className={message.tone === "ok" ? "text-xs text-ok" : "text-xs text-problem"}>{message.text}</span>}
       </div>
-      {!isAdmin && <p className="text-xs text-mist-500">Only Admins can change it.</p>}
+      {!isAdmin && <p className="text-xs text-muted">Only Admins can change it.</p>}
     </section>
   );
 }
@@ -123,17 +123,17 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-mist-100">Settings</h1>
-        <p className="mt-1 text-sm text-mist-500">Get told the moment a flag changes in production.</p>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Settings</h1>
+        <p className="mt-1 text-sm text-muted">Get told the moment a flag changes in production.</p>
       </div>
 
       <StaleThresholdSection />
 
-      <section className="max-w-2xl space-y-4 rounded-3xl border border-ink-600 bg-ink-850 p-6">
+      <section className="max-w-2xl space-y-4 rounded-3xl border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-mist-100">Production change notifications</h2>
-            <p className="mt-1 text-xs text-mist-500">
+            <h2 className="text-sm font-semibold text-ink">Production change notifications</h2>
+            <p className="mt-1 text-xs text-muted">
               Sends a message to a Slack-compatible webhook whenever a flag is turned on or off in prod. This switch covers every flag; a single flag can be
               notified about on its own from its panel. Sent by the API, so it also covers changes made outside this screen; a failed message is retried twice
               and then noted in the audit log.
@@ -151,15 +151,15 @@ export function SettingsPage() {
         </div>
 
         <label className="block">
-          <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-mist-700">Webhook URL</span>
+          <span className="text-shell text-[10px] font-semibold uppercase tracking-widest text-muted">Webhook URL</span>
           <input
             value={webhookUrl}
             disabled={!editable}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder="https://hooks.slack.com/services/…"
-            className="text-shell mt-1.5 w-full rounded-xl border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/60 disabled:opacity-60"
+            className="text-shell mt-1.5 w-full rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet disabled:opacity-60"
           />
-          <span className="mt-1.5 block text-[11px] text-mist-700">
+          <span className="mt-1.5 block text-[11px] text-muted">
             The saved URL is a secret, so only its start and end are shown. Paste a new one to replace it.
           </span>
         </label>
@@ -168,20 +168,20 @@ export function SettingsPage() {
           <button
             onClick={() => void save()}
             disabled={!editable || busy}
-            className="text-shell rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="text-shell rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Save
           </button>
           <button
             onClick={() => void sendTest()}
             disabled={!editable || busy || !webhookUrl}
-            className="text-shell rounded-xl border border-ink-500 px-3.5 py-2 text-xs font-semibold text-mist-300 hover:text-mist-100 disabled:opacity-40"
+            className="text-shell rounded-md border border-line px-3.5 py-2 text-xs font-semibold text-ink-2 hover:text-ink disabled:opacity-40"
           >
             Send test message
           </button>
-          {message && <span className={message.tone === "ok" ? "text-xs text-signal-on" : "text-xs text-signal-critical"}>{message.text}</span>}
+          {message && <span className={message.tone === "ok" ? "text-xs text-ok" : "text-xs text-problem"}>{message.text}</span>}
         </div>
-        {!editable && <p className="text-xs text-mist-500">Only Admins can change notifications.</p>}
+        {!editable && <p className="text-xs text-muted">Only Admins can change notifications.</p>}
       </section>
     </div>
   );

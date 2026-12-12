@@ -51,26 +51,26 @@ export function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-mist-100">Audit log</h1>
-        <p className="mt-1 text-sm text-mist-500">Every flag and service change — who, when, what.</p>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Audit log</h1>
+        <p className="mt-1 text-sm text-muted">Every flag and service change — who, when, what.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-72">
-          <IconSearch width={14} height={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mist-700" />
+          <IconSearch width={14} height={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search actor, flag, service…"
-            className="text-shell w-full rounded-xl border border-ink-600 bg-ink-850 py-2 pl-8 pr-3 text-sm text-mist-100 outline-none placeholder:text-mist-700 focus:border-accent/50"
+            className="text-shell w-full rounded-md border border-line bg-card py-2 pl-8 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-violet"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button
             onClick={() => setActionFilter("all")}
             className={clsx(
-              "text-shell rounded-xl border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
-              actionFilter === "all" ? "border-accent bg-accent text-ink-950" : "border-ink-600 text-mist-500 hover:text-mist-300",
+              "text-shell rounded-md border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
+              actionFilter === "all" ? "border-ink bg-ink text-card" : "border-line text-muted hover:text-ink-2",
             )}
           >
             All
@@ -80,8 +80,8 @@ export function AuditLogPage() {
               key={a}
               onClick={() => setActionFilter(a)}
               className={clsx(
-                "text-shell rounded-xl border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
-                actionFilter === a ? "border-accent bg-accent text-ink-950" : "border-ink-600 text-mist-500 hover:text-mist-300",
+                "text-shell rounded-md border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide transition-colors",
+                actionFilter === a ? "border-ink bg-ink text-card" : "border-line text-muted hover:text-ink-2",
               )}
             >
               {actionLabel(a)}
@@ -90,47 +90,47 @@ export function AuditLogPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-ink-600 bg-ink-850 shadow-panel">
+      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-panel">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-ink-600 bg-ink-800/60 text-left">
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">When</th>
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">Actor</th>
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">Action</th>
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">Subject</th>
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">Change</th>
-              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-mist-700">Note</th>
+            <tr className="border-b border-line bg-hover/60 text-left">
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">When</th>
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">Actor</th>
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">Action</th>
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">Subject</th>
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">Change</th>
+              <th className="text-shell px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">Note</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-700/60">
+          <tbody className="divide-y divide-line-soft">
             {filtered.map((e) => (
-              <tr key={e.id} className="hover:bg-ink-800/30">
-                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-mist-700">
+              <tr key={e.id} className="hover:bg-hover/30">
+                <td className="text-shell whitespace-nowrap px-4 py-2.5 text-xs text-muted">
                   {new Date(e.timestamp).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                 </td>
-                <td className="text-shell px-4 py-2.5 text-xs text-mist-300">{e.actor}</td>
+                <td className="text-shell px-4 py-2.5 text-xs text-ink-2">{e.actor}</td>
                 <td className="px-4 py-2.5">
                   <Badge tone={ACTION_TONE[e.action]}>{actionLabel(e.action)}</Badge>
                 </td>
-                <td className="text-shell px-4 py-2.5 text-xs text-mist-300">
+                <td className="text-shell px-4 py-2.5 text-xs text-ink-2">
                   {e.flagKey ?? e.serviceKey ?? "—"}
-                  {e.environment && <span className="text-mist-700"> · {e.environment}</span>}
+                  {e.environment && <span className="text-muted"> · {e.environment}</span>}
                 </td>
-                <td className="text-shell px-4 py-2.5 text-xs text-mist-500">
+                <td className="text-shell px-4 py-2.5 text-xs text-muted">
                   {e.from && e.to ? (
                     <span>
-                      {e.from} <span className="text-mist-700">→</span> {e.to}
+                      {e.from} <span className="text-muted">→</span> {e.to}
                     </span>
                   ) : (
                     "—"
                   )}
                 </td>
-                <td className="max-w-xs px-4 py-2.5 text-xs text-mist-700">{e.note ?? ""}</td>
+                <td className="max-w-xs px-4 py-2.5 text-xs text-muted">{e.note ?? ""}</td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-xs text-mist-700">
+                <td colSpan={6} className="px-4 py-8 text-center text-xs text-muted">
                   {loading ? "Loading…" : "No matching entries."}
                 </td>
               </tr>
@@ -139,7 +139,7 @@ export function AuditLogPage() {
         </table>
       </div>
       {error && (
-        <p role="alert" className="text-xs text-signal-critical">
+        <p role="alert" className="text-xs text-problem">
           Could not load the audit log: {error}
         </p>
       )}
@@ -147,7 +147,7 @@ export function AuditLogPage() {
         <button
           onClick={loadMore}
           disabled={loading}
-          className="text-shell rounded-xl border border-ink-500 px-3.5 py-2 text-xs font-semibold text-mist-300 hover:text-mist-100 disabled:opacity-40"
+          className="text-shell rounded-md border border-line px-3.5 py-2 text-xs font-semibold text-ink-2 hover:text-ink disabled:opacity-40"
         >
           {loading ? "Loading…" : "Load older entries"}
         </button>

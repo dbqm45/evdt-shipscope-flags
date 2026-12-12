@@ -4,14 +4,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { appInitials, groupApps, isSuiteAppsList, markOf, safeAppUrl, type SuiteAppsList } from "./suiteApps";
-import { scopeSuiteTokens } from "./suiteTokens";
 
 // The suite's app switcher (di-contract 0.38.0): the menu DI Decision, DI Release and DI Definition have, from
 // GET /api/suite/apps.
 
 // Read from disk: Vitest empties a CSS import, ?raw included, and Vite turns new URL(…, import.meta.url) into an asset.
 const read = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
-const tokens = read("../design/tokens.css");
 const components = read("../design/components.css");
 const grid = read("../design/icons/grid.svg");
 const switcherSource = read("../components/layout/SuiteSwitcher.tsx");
@@ -58,13 +56,8 @@ describe("the suite app switcher's rules", () => {
     for (const v of [{ apps: null }, null, "x", { organization: "acme", current: "x", apps: [{ app: "x" }] }]) expect(isSuiteAppsList(v)).toBe(false);
   });
 
-  it("SW-05: the pinned tokens are scoped to the popover, so the dashboard's own --font-sans and --font-mono stay", () => {
-    const css = scopeSuiteTokens(tokens);
-    expect(css).not.toContain(":root");
-    expect(css).toMatch(/^\.dis-switcher \{/m);
-    expect(css).toMatch(/--font-sans:/);
-    expect(() => scopeSuiteTokens(".x {}")).toThrow(/:root/);
-    // The shared classes touch nothing outside dis-* (else they would restyle the dashboard).
+  it("SW-05: the shared classes touch nothing outside dis-*", () => {
+    // Else they would restyle the dashboard: they sit in the components layer of src/index.css.
     const selectors = components
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\([^()]*\)/g, "()")

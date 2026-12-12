@@ -99,9 +99,21 @@ checks the answer against the contract (`CONTRACT_PATTERNS`, compared with the p
 `test/fixtures/di-contract-0.38.0/` by `suite-apps.spec.ts`), keeps it 5 minutes (a failure 1 minute), never throws and
 logs no token or value. The dashboard (`frontend/src/components/layout/SuiteSwitcher.tsx`, rules in `lib/suiteApps.ts`)
 draws it from `frontend/src/design/`, a pinned copy of di-contract `design/` (`scripts/design-pin.json`,
-`node scripts/sync-design.mjs sync|check`; CI runs `check`; never edited here, not formatted by Prettier). Its tokens
-are scoped to `.dis-switcher` at build time (`lib/suiteTokens.ts`, the Vite plugin in `frontend/vite.config.ts`),
-since `--font-sans`/`--font-mono` are also this app's and the CSP (`style-src 'self'`) allows no `<style>` at run time.
+`node scripts/sync-design.mjs sync|check`; CI runs `check`; never edited here, not formatted by Prettier), whose
+classes `src/index.css` imports for the whole dashboard (below).
+
+## The suite's look
+
+The dashboard has the suite's look (F1 of the suite redesign, pdi `docs/plan-redesign-suity.md` §6.4), light only:
+`frontend/src/index.css` imports the pinned `design/tokens.css` outside the layers (so `--font-sans`, `--font-mono`
+and `--radius-sm/md/lg/xl` are the suite's: `rounded-sm` 8px, `rounded-md` 12px) and `design/components.css` in
+Tailwind's `components` layer, below the utilities, and serves Inter from `design/fonts/` (bundled by Vite, so the CSP's
+`font-src 'self'` holds). Its `@theme` switches Tailwind's palette off (`--color-*: initial`) and names only tokens:
+surfaces `canvas`/`frame`/`card`/`hover`/`nav-active`, lines `line`/`line-soft`, text `ink`/`ink-2`/`muted`, `violet*`
+(selection, focus) and the states `ok`/`progress`/`waiting`/`problem`/`neutral`, each with `-bg`/`-line`/`-dot`. A
+colour is a class of those (`bg-card`, `text-muted`, `border-problem-line`), never a value written out; the primary
+button is `bg-ink text-card`. `frontend/src/lib/look.test.ts` checks it (no hex in `index.css`, every theme colour a
+token, none of the old `ink-*`/`mist-*`/`signal-*`/`accent` names, no theme switch).
 
 ## Hard rules
 

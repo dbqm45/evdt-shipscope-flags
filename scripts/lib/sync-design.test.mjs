@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { FILES, MARKS, differences, parseDesignPin, run } from "./sync-design.mjs";
+import { FILES, FONTS, MARKS, differences, parseDesignPin, run } from "./sync-design.mjs";
 
 // Expected behaviour: frontend/src/design/ is a copy of di-contract design/ at the pinned commit, never edited by
 // hand; `check` compares it byte for byte and names every changed, missing or extra file (scripts/sync-design.mjs).
@@ -29,7 +29,8 @@ describe("the design copy (scripts/sync-design.mjs)", () => {
   it("is pinned to a full commit of di-contract and holds exactly the named files", () => {
     const pin = parseDesignPin(JSON.parse(readFileSync(join(ROOT, "scripts/design-pin.json"), "utf8")));
     assert.equal(pin.repo, "dbqm45/di-contract");
-    assert.ok(MARKS.includes("di-definition"), "this application's own mark");
+    assert.ok(MARKS.includes("di-release-control"), "this application's own mark");
+    for (const f of FONTS) assert.ok(FILES.includes(f), `${f} is copied`);
     assert.deepEqual(differences(COPY, COPY), []);
   });
 

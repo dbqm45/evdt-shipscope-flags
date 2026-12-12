@@ -43,11 +43,11 @@ export function BindingCard({
   }
 
   return (
-    <div className="rounded-xl border border-ink-600 bg-ink-850/60 px-3.5 py-3">
+    <div className="rounded-md border border-line bg-card/60 px-3.5 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-shell truncate text-sm text-mist-100">{svc.name}</p>
-          <p className="text-shell text-[11px] text-mist-700">{svc.key}</p>
+          <p className="text-shell truncate text-sm text-ink">{svc.name}</p>
+          <p className="text-shell text-[11px] text-muted">{svc.key}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {drift.length > 0 && (
@@ -62,12 +62,12 @@ export function BindingCard({
 
       {!binding.removedFromCode && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-mist-500">Reads flag from</span>
+          <span className="text-[11px] text-muted">Reads flag from</span>
           <select
             value={binding.readMode}
             disabled={!editable}
             onChange={(e) => onChange({ readMode: e.target.value as ReadMode })}
-            className="text-shell rounded-lg border border-ink-500 bg-ink-900 px-2 py-1 text-[11px] text-mist-100 outline-none focus:border-accent/60 disabled:opacity-50"
+            className="text-shell rounded-sm border border-line bg-frame px-2 py-1 text-[11px] text-ink outline-none focus:border-violet disabled:opacity-50"
           >
             {(Object.keys(READ_MODE_LABEL) as ReadMode[]).map((m) => (
               <option key={m} value={m}>
@@ -80,7 +80,7 @@ export function BindingCard({
 
       {carriesConstant && (
         <div className="mt-3">
-          <p className="text-[11px] text-mist-500">
+          <p className="text-[11px] text-muted">
             Value in this service's code. Runtime wins while the flag exists; if the flag is removed the service falls back to this.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -103,9 +103,9 @@ export function BindingCard({
                   }
                   className={clsx(
                     "text-shell rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-default",
-                    value === undefined && "border-dashed border-ink-500 text-mist-500",
-                    value !== undefined && !mismatch && "border-ink-500 text-mist-300",
-                    mismatch && "border-signal-warn/50 bg-signal-warn-dim/30 text-signal-warn",
+                    value === undefined && "border-dashed border-line text-muted",
+                    value !== undefined && !mismatch && "border-line text-ink-2",
+                    mismatch && "border-waiting-line bg-waiting-bg text-waiting",
                   )}
                 >
                   {env} {value === undefined ? "?" : value ? "ON" : "OFF"}
@@ -117,13 +117,13 @@ export function BindingCard({
         </div>
       )}
 
-      <label className={clsx("mt-3 flex items-center gap-2 text-[11px] text-mist-500", editable ? "cursor-pointer" : "opacity-60")}>
+      <label className={clsx("mt-3 flex items-center gap-2 text-[11px] text-muted", editable ? "cursor-pointer" : "opacity-60")}>
         <input
           type="checkbox"
           checked={!!binding.removedFromCode}
           disabled={!editable}
           onChange={(e) => onChange({ removedFromCode: e.target.checked })}
-          className="h-3.5 w-3.5 accent-accent"
+          className="h-3.5 w-3.5 accent-violet"
         />
         Flag has been removed from this service's code
       </label>
