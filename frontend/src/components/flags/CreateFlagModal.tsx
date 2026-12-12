@@ -49,32 +49,40 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
   return (
     <Modal title="Create flag" onClose={onClose}>
       <div className="space-y-4">
-        <div>
-          <label className="dis-label">Key</label>
+        <label className="block">
+          <span className="dis-label">Key</span>
           <input
             value={key}
             onChange={(e) => setKey(e.target.value.replace(/[^A-Za-z0-9._-]/g, ""))}
             placeholder="chargerBulkEditEnabled"
             className="dis-input mt-1.5 w-full"
           />
-        </div>
+        </label>
 
-        <div>
-          <label className="dis-label">Description</label>
+        <label className="block">
+          <span className="dis-label">Description</span>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="What does this flag gate?"
-            className="mt-1.5 w-full resize-none rounded-md border border-line bg-frame px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-violet focus:ring-1 focus:ring-violet/30"
+            className="dis-input mt-1.5 w-full resize-none"
           />
-        </div>
+        </label>
 
         <div>
-          <label className="dis-label">Type</label>
-          <div className="mt-1.5 flex gap-2">
+          <span id="new-flag-type" className="dis-label">
+            Type
+          </span>
+          <div role="group" aria-labelledby="new-flag-type" className="mt-1.5 flex gap-2">
             {(["feature", "release"] as FlagType[]).map((t) => (
-              <button key={t} onClick={() => setType(t)} className={clsx("dis-tab flex-1 justify-center", type === t && "is-active")}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={type === t}
+                onClick={() => setType(t)}
+                className={clsx("dis-tab flex-1 justify-center", type === t && "is-active")}
+              >
                 {t}
               </button>
             ))}
@@ -84,8 +92,8 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
           )}
         </div>
 
-        <div>
-          <label className="dis-label">Requires flag (optional)</label>
+        <label className="block">
+          <span className="dis-label">Requires flag (optional)</span>
           <select value={dependsOn} onChange={(e) => setDependsOn(e.target.value)} className="dis-input mt-1.5 w-full">
             <option value="">None</option>
             {flags.map((f) => (
@@ -97,26 +105,32 @@ export function CreateFlagModal({ onClose, onCreated }: { onClose: () => void; o
           <p className="mt-1.5 text-[11px] text-muted">
             Use it for deploy order, e.g. a frontend flag that requires its backend flag. It cannot be enabled in an environment until that flag is on there.
           </p>
-        </div>
+        </label>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={LABEL}>Owner</label>
+          <label className="block">
+            <span className={LABEL}>Owner</span>
             <input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="m.chen or team name" className={INPUT} />
-          </div>
-          <div>
-            <label className={LABEL}>Review by (optional)</label>
+          </label>
+          <label className="block">
+            <span className={LABEL}>Review by (optional)</span>
             <input type="date" value={reviewBy} onChange={(e) => setReviewBy(e.target.value)} className={INPUT} />
-          </div>
+          </label>
         </div>
-        <div>
-          <label className={LABEL}>Tags (comma separated)</label>
+        <label className="block">
+          <span className={LABEL}>Tags (comma separated)</span>
           <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="checkout, orders" className={INPUT} />
-        </div>
+        </label>
 
         <div>
-          <label className="dis-label">Assign to services</label>
-          <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-md border border-line bg-frame p-1.5">
+          <span id="new-flag-services" className="dis-label">
+            Assign to services
+          </span>
+          <div
+            role="group"
+            aria-labelledby="new-flag-services"
+            className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-md border border-line bg-frame p-1.5"
+          >
             {services.map((s) => (
               <label key={s.id} className="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 hover:bg-hover">
                 <input type="checkbox" checked={serviceIds.includes(s.id)} onChange={() => toggleService(s.id)} className="h-3.5 w-3.5 accent-violet" />

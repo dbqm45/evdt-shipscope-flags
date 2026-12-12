@@ -152,7 +152,7 @@ jobs:
     name: Frontend (lint, test, typecheck, build)
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -169,6 +169,13 @@ jobs:
       - run: npm test -w frontend
       - name: Typecheck and build
         run: npm run build -w frontend
+      # The build in Chromium under nginx's Content-Security-Policy (docker/security-headers.conf), on the demo data:
+      # axe-core (WCAG 2.0/2.1 A and AA) fails on a serious or critical problem (frontend/browser-test/). Chromium only,
+      # the build matching the pinned playwright, with the system libraries it needs.
+      - name: Install Chromium
+        run: npm exec -w frontend -- playwright install --with-deps chromium
+      - name: Accessibility in the browser
+        run: npm run test:browser -w frontend
 
   audit:
     name: Dependency audit

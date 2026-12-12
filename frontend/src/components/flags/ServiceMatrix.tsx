@@ -15,7 +15,7 @@ export function ServiceMatrix({ flags, onSelect }: { flags: Flag[]; onSelect: (f
   const groups = groupByService(flags, services);
 
   if (groups.length === 0)
-    return <p className="rounded-3xl border border-line bg-card px-4 py-10 text-center text-sm text-muted">No flags match your filters.</p>;
+    return <p className="rounded-lg border border-line bg-card px-4 py-10 text-center text-sm text-muted">No flags match your filters.</p>;
 
   return (
     <div className="space-y-4">
@@ -23,7 +23,7 @@ export function ServiceMatrix({ flags, onSelect }: { flags: Flag[]; onSelect: (f
         <section
           key={service?.id ?? "unassigned"}
           aria-label={service?.key ?? "Not read by any service"}
-          className="overflow-x-auto rounded-3xl border border-line bg-card"
+          className="overflow-x-auto rounded-lg border border-line bg-card"
         >
           <header className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
             <h2 className="text-shell text-sm font-semibold text-ink">{service?.key ?? "Not read by any service"}</h2>

@@ -1,10 +1,24 @@
 import clsx from "clsx";
 
-export function Toggle({ checked, disabled, tone = "on", onClick }: { checked: boolean; disabled?: boolean; tone?: "on" | "warn"; onClick: () => void }) {
+export function Toggle({
+  label,
+  checked,
+  disabled,
+  tone = "on",
+  onClick,
+}: {
+  /** What the switch turns on or off; a switch has no text of its own. */
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  tone?: "on" | "warn";
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={checked}
       disabled={disabled}
       onClick={onClick}

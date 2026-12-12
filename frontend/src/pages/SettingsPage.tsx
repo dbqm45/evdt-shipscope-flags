@@ -22,7 +22,7 @@ function StaleThresholdSection() {
   }
 
   return (
-    <section className="max-w-2xl space-y-4 rounded-3xl border border-line bg-card p-6">
+    <section className="max-w-2xl space-y-4 rounded-lg border border-line bg-card p-6">
       <div>
         <h2 className="text-sm font-semibold text-ink">Removal candidates</h2>
         <p className="mt-1 text-xs text-muted">
@@ -129,7 +129,7 @@ export function SettingsPage() {
 
       <StaleThresholdSection />
 
-      <section className="max-w-2xl space-y-4 rounded-3xl border border-line bg-card p-6">
+      <section className="max-w-2xl space-y-4 rounded-lg border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-ink">Production change notifications</h2>
@@ -140,6 +140,7 @@ export function SettingsPage() {
             </p>
           </div>
           <Toggle
+            label="Production change notifications"
             checked={enabled}
             disabled={!editable || busy}
             onClick={() => {

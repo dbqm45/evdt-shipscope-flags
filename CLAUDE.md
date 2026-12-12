@@ -123,6 +123,17 @@ suite's state icon, shapes in `suiteIconShapes.ts`, compared with `design/icons/
 are `Tag`; buttons and fields are `dis-btn`/`dis-input`, tabs and toggle groups `dis-tab`. The mono font
 (`text-shell`) is only for identifiers: flag and service keys, tags, tokens.
 
+The Flags screen (F3) follows the canvas: the round New flag button, the counts (`lib/flagsOverview.ts`
+`flagsSummary()`), quick filters (service, Release, Feature, To clean up), one `AttentionBanner` (the attention
+ranking's top flag, `topAttention()`; drift is `problem`, the rest `waiting`; "Open flag" opens the panel, it never
+changes state), the table (`FlagTable`: key as a button, readers, `EnvState` switch shapes that only show, lifecycle,
+owner) and three cards (`FlagsOverview`: consumers, past review date, changes today from the store's latest
+`RECENT_AUDIT` entries, `+` when they may not be all). `frontend/browser-test/accessibility.test.mjs` (`node:test`,
+Playwright and axe-core, `npm run test:browser -w frontend` after the build; CHROMIUM_PATH picks a local binary) serves
+`frontend/dist` with the headers of `docker/security-headers.conf` and the API down (demo data), and fails on a
+serious or critical axe problem (WCAG 2.0/2.1 A and AA), a resource the policy blocks or a script error, on the sign-in
+page, every page, the flag's panel, the New flag dialog and a phone; CI's frontend job runs it.
+
 ## Hard rules
 
 - **Business rules live in one place**, `packages/shared/src/rules.ts`: the dashboard and the API both enforce
@@ -167,7 +178,7 @@ npm run test:sdk       # node:test for the reference client in sdk/
 npm run build
 ```
 
-Frontend: `npm run lint -w frontend && npm test -w frontend && npm run build -w frontend` (the build runs `tsc -b`
+Frontend: `npm run lint -w frontend && npm test -w frontend && npm run build -w frontend && npm run test:browser -w frontend` (the build runs `tsc -b`
 first, which also type-checks the tests). `npm run format` fixes formatting; `.editorconfig` covers the basics for editors.
 
 ## Code style

@@ -10,10 +10,15 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
         className="relative z-10 max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-line bg-card shadow-dialog"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <h2 id="modal-title" className="text-base font-semibold text-ink">
+            {title}
+          </h2>
           <button type="button" onClick={onClose} aria-label="Close" className="dis-iconbtn">
             <IconX width={16} height={16} />
           </button>
