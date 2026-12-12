@@ -1,64 +1,44 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, failureReason } from "../api/client";
 import { useStore } from "../state/useStore";
 import { Toggle } from "../components/common/Toggle";
 
-/** The stale threshold of rule 1 (PRD FR-006): Admins only; every change is in the audit log. */
-function StaleThresholdSection() {
-  const { role, staleThresholdDays, setStaleThreshold } = useStore();
-  // What the Admin typed; null shows the stored value.
-  const [draft, setDraft] = useState<string | null>(null);
-  const days = draft ?? String(staleThresholdDays);
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const isAdmin = role === "admin";
-
-  async function save() {
-    setBusy(true);
-    const result = await setStaleThreshold(Number(days));
-    setBusy(false);
-    if (result.ok) setDraft(null);
-    setMessage(result.ok ? { tone: "ok", text: "Saved." } : { tone: "error", text: `Not saved: ${result.reason ?? "unknown error"}` });
-  }
-
+/** Flags notified about on their own (`notify`, set in the flag's panel), also while the switch for every flag is off. */
+function FlagsNotifiedOnTheirOwn({ allFlags }: { allFlags: boolean }) {
+  const { flags } = useStore();
+  const notified = flags.filter((f) => f.notify);
   return (
-    <section className="max-w-2xl space-y-4 rounded-lg border border-line bg-card p-6">
+    <section aria-labelledby="own-title" className="max-w-2xl space-y-3 rounded-lg border border-line bg-card p-6">
       <div>
-        <h2 className="text-sm font-semibold text-ink">Removal candidates</h2>
+        <h2 id="own-title" className="text-sm font-semibold text-ink">
+          Flags notified on their own
+        </h2>
         <p className="mt-1 text-xs text-muted">
-          A release flag that has been ON in every environment for longer than this is marked “candidate for removal” and listed under “to clean up”.
+          {allFlags
+            ? "Every flag is notified about now; these stay notified when the switch above is turned off."
+            : "Only these flags are notified about now, because the switch above is off."}{" "}
+          Set it in a flag's panel.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs text-ink-2">
-          After
-          <input
-            type="number"
-            min={1}
-            max={365}
-            value={days}
-            disabled={!isAdmin || busy}
-            onChange={(e) => setDraft(e.target.value)}
-            aria-label="Stale threshold in days"
-            className="dis-input w-20 disabled:opacity-60"
-          />
-          days
-        </label>
-        <button
-          onClick={() => void save()}
-          disabled={!isAdmin || busy || days === String(staleThresholdDays)}
-          className="dis-btn dis-btn--primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Save
-        </button>
-        {message && <span className={message.tone === "ok" ? "text-xs text-ok" : "text-xs text-problem"}>{message.text}</span>}
-      </div>
-      {!isAdmin && <p className="text-xs text-muted">Only Admins can change it.</p>}
+      {notified.length === 0 ? (
+        <p className="text-xs text-muted">None.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {notified.map((f) => (
+            <li key={f.key}>
+              <Link to={`/?flag=${encodeURIComponent(f.key)}`} className="dis-tag hover:bg-hover">
+                {f.key}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-export function SettingsPage() {
+export function NotificationsPage() {
   const { role, demo } = useStore();
   // Admins only: the webhook also carries the break-glass alerts.
   const editable = role === "admin";
@@ -123,20 +103,20 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="dis-h1">Settings</h1>
+        <h1 className="dis-h1">Notifications</h1>
         <p className="dis-lead mb-0">Get told the moment a flag changes in production.</p>
       </div>
 
-      <StaleThresholdSection />
-
-      <section className="max-w-2xl space-y-4 rounded-lg border border-line bg-card p-6">
+      <section aria-labelledby="prod-title" className="max-w-2xl space-y-4 rounded-lg border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Production change notifications</h2>
+            <h2 id="prod-title" className="text-sm font-semibold text-ink">
+              Production change notifications
+            </h2>
             <p className="mt-1 text-xs text-muted">
               Sends a message to a Slack-compatible webhook whenever a flag is turned on or off in prod. This switch covers every flag; a single flag can be
               notified about on its own from its panel. Sent by the API, so it also covers changes made outside this screen; a failed message is retried twice
-              and then noted in the audit log.
+              and then noted in the audit log. The same webhook gets the break-glass sign-in alerts.
             </p>
           </div>
           <Toggle
@@ -180,6 +160,8 @@ export function SettingsPage() {
         </div>
         {!editable && <p className="text-xs text-muted">Only Admins can change notifications.</p>}
       </section>
+
+      <FlagsNotifiedOnTheirOwn allFlags={enabled} />
     </div>
   );
 }

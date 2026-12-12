@@ -1,6 +1,6 @@
 import { ENVIRONMENTS, type Environment, type Flag, type LifecycleStage, type PromotionCheck, type Service } from "./types.js";
 
-/** Release flags ON in every environment for longer than this are candidates for removal, unless an Admin set another threshold (Settings). */
+/** Release flags ON in every environment for longer than this are candidates for removal, unless an Admin set another threshold (the Rules page). */
 export const DEFAULT_STALE_THRESHOLD_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +23,7 @@ function daysSince(iso: string, now = Date.now()): number {
 
 /**
  * Rule 1 — Stale detection (classification).
- * A release flag ON in every environment for longer than `thresholdDays` (Settings, default 30) is a
+ * A release flag ON in every environment for longer than `thresholdDays` (the Rules page, default 30) is a
  * "candidate for removal". The clock starts at the most recent of the three env
  * updatedAt timestamps (the moment the flag became "fully on").
  */

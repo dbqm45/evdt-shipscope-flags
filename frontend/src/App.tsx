@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { api, ApiError, ApiUnavailableError, onUnauthorized } from "./api/client";
 import { StoreProvider } from "./state/store";
 import { AppShell } from "./components/layout/AppShell";
@@ -8,7 +8,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { ServicesPage } from "./pages/ServicesPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { RulesPage } from "./pages/RulesPage";
 import type { SignedInUser } from "./types";
 
 /**
@@ -84,15 +85,25 @@ export default function App() {
   return (
     <StoreProvider user={user}>
       <BrowserRouter>
-        <Routes>
-          <Route element={<AppShell onLogout={logout} />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/services" element={<ServicesPage />} />
-            <Route path="/audit-log" element={<AuditLogPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Route>
-        </Routes>
+        <AppRoutes onLogout={logout} />
       </BrowserRouter>
     </StoreProvider>
+  );
+}
+
+/** The pages inside the shell; the router around them is the caller's. */
+export function AppRoutes({ onLogout }: { onLogout: () => void }) {
+  return (
+    <Routes>
+      <Route element={<AppShell onLogout={onLogout} />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/rules" element={<RulesPage />} />
+        <Route path="/audit-log" element={<AuditLogPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        {/* The old Settings page, split into Rules and Notifications: its address still works. */}
+        <Route path="/settings" element={<Navigate to="/rules" replace />} />
+      </Route>
+    </Routes>
   );
 }

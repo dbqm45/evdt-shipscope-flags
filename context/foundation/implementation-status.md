@@ -13,7 +13,7 @@ moves it; `docs/TODO.md` holds the planned work in detail. Status: **done**, **p
 | FR-003 | Admin registers a service and gets a credential; lists services | done | `POST /api/services`, Services tab. Admin only, in the UI and on the server (a change needs Admin unless a route names another role, `AuthGuard`). |
 | FR-004 | — | — | Not used in `prd.md`. |
 | FR-005 | Admin revokes/rotates a service credential | done | `POST /api/services/:id/credential`: 24 h grace, or immediate revoke. |
-| FR-006 | Create a flag typed `release` or `feature`; stale `release` flags flagged | done | The stale threshold is set by an Admin in Settings (1–365 days, default 30; `GET/PUT /api/settings/rules`). |
+| FR-006 | Create a flag typed `release` or `feature`; stale `release` flags flagged | done | The stale threshold is set by an Admin on the Rules page (1–365 days, default 30; `GET/PUT /api/settings/rules`). |
 | FR-007 | Assign a flag to services | done | At creation (`POST /api/flags`); bindings editable per service. |
 | FR-008 | Set state per environment | done | `PATCH /api/flags/:key/environments/:env`, enforcing promotion order and dependencies on the server. |
 | FR-009 | Matrix view grouped by service | done | Flags tab → "By service": each service's flags, read mode and state per environment, with drift marks. |
@@ -23,14 +23,14 @@ moves it; `docs/TODO.md` holds the planned work in detail. Status: **done**, **p
 | FR-013 | Change reaches services within 60 s | done | Clients poll at most every 60 s (`docs/sdk-api.md`, `sdk/client.ts`); the dashboard flags a service that has not read a change. |
 | FR-014 | Every state change in an audit log | done | Logged on the server with the signed-in user as the author (never from the request body), paged and filtered, kept two years (`AUDIT_RETENTION_DAYS`); break-glass sign-ins and failed attempts too. |
 | FR-015 | Flag change history in the dashboard | done | Flag panel "Recent history", Audit log tab. |
-| FR-016 | Notifications on change, per flag or globally | done | Settings switch for all flags, or per flag (`notify`, Admins in the UI); two retries, then a `notification-failed` audit entry. Prod changes only. |
+| FR-016 | Notifications on change, per flag or globally | done | Notifications page: a switch for all flags, or per flag (`notify`, Admins in the UI); two retries, then a `notification-failed` audit entry. Prod changes only. |
 | FR-017 | Per flag and service: build-time or runtime read | done | Read mode and build-time values per binding (entered by hand), with mismatch warnings and retirement checks. |
 
 ## Business logic (`prd.md` → Business Logic)
 
 | Rule | Status | Where |
 | --- | --- | --- |
-| 1. Stale detection | done | `isStaleCandidate` with the threshold from Settings. |
+| 1. Stale detection | done | `isStaleCandidate` with the threshold from the Rules page. |
 | 2. Promotion order | done | `canEnable` enables test → qa → prod in order; `canDisable` switches off from the top (prod → qa → test), so a flag is never ON above an environment where it is OFF. |
 | 3. Attention prioritization | done | `driftRisks` and `attentionItems`/`byAttention` from per-environment check-ins; default sort of the flag list. |
 

@@ -134,6 +134,13 @@ Playwright and axe-core, `npm run test:browser -w frontend` after the build; CHR
 serious or critical axe problem (WCAG 2.0/2.1 A and AA), a resource the policy blocks or a script error, on the sign-in
 page, every page, the flag's panel, the New flag dialog and a phone; CI's frontend job runs it.
 
+The pages are the canvas's (F4, `NAV_ITEMS`): Flags `/`, Services `/services`, Rules `/rules`, Audit log `/audit-log`,
+Notifications `/notifications`; the old `/settings` leads to `/rules` (`AppRoutes` in `App.tsx`). Rules
+(`pages/RulesPage.tsx`) holds the removal threshold (Admins) and, read only, the rules `packages/shared/src/rules.ts`
+enforces, in plain words from `lib/rulesCatalog.ts` (`RULES`; `rulesCatalog.test.ts` fails when a `Rule N — name` there
+has no entry, so a new or renamed rule needs one). Notifications (`pages/NotificationsPage.tsx`) holds the prod change
+webhook (Admins) and lists the flags notified on their own (`notify`), each linking to its panel (`/?flag=<key>`).
+
 ## Hard rules
 
 - **Business rules live in one place**, `packages/shared/src/rules.ts`: the dashboard and the API both enforce

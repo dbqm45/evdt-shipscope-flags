@@ -53,18 +53,19 @@ afterEach(() => {
 });
 
 describe("the suite's shell", () => {
-  it("SHELL-01: the sidebar lists Flags, Services, Audit log and Settings under their old addresses, the current one marked", () => {
+  it("SHELL-01: the sidebar lists the canvas's pages, Flags, Services, Rules, Audit log and Notifications, the current one marked", () => {
     renderAt("/audit-log", { user: ADA, role: "admin" });
     const nav = screen.getByRole("navigation", { name: "DI Release Control" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Flags", "/"],
       ["Services", "/services"],
+      ["Rules", "/rules"],
       ["Audit log", "/audit-log"],
-      ["Settings", "/settings"],
+      ["Notifications", "/notifications"],
     ]);
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Audit log"]);
-    expect(links[2]!.className).toBe("dis-snav is-active");
+    expect(links[3]!.className).toBe("dis-snav is-active");
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(crumbs.textContent).toBe("DI Release Control/Audit log");
     expect(document.title).toBe("DI Release Control — Audit log");
@@ -108,9 +109,10 @@ describe("the suite's shell", () => {
   it("SHELL-05: the page of an address and a person's initials", () => {
     expect(pageFor("/").label).toBe("Flags");
     expect(pageFor("/services").label).toBe("Services");
-    expect(pageFor("/settings/rules").label).toBe("Settings");
+    expect(pageFor("/rules").label).toBe("Rules");
+    expect(pageFor("/notifications").label).toBe("Notifications");
     expect(pageFor("/unknown").label).toBe("Flags");
-    expect(NAV_ITEMS).toHaveLength(4);
+    expect(NAV_ITEMS).toHaveLength(5);
     expect(initialsOf("Anna Kowalska")).toBe("AK");
     expect(initialsOf("m.chen")).toBe("MC");
     expect(initialsOf("")).toBe("?");

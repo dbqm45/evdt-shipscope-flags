@@ -143,8 +143,9 @@ test("the sign-in page, every page of the menu and the flag's panel pass axe und
 
   for (const [label, href] of [
     ["Services", "/services"],
+    ["Rules", "/rules"],
     ["Audit log", "/audit-log"],
-    ["Settings", "/settings"],
+    ["Notifications", "/notifications"],
   ]) {
     await page.locator(`nav a[href="${href}"]`).click();
     await page.getByRole("heading", { name: label, level: 1 }).waitFor();
