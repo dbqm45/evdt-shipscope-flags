@@ -6,6 +6,7 @@ import { encodeAuditCursor, type BindingPatch, type CreateFlagInput, type FlagPa
 import { CREDENTIAL_GRACE_MS, hashToken, newServiceToken } from "./sdk-auth.js";
 import { canDisable, canEnable, canRetire, DEFAULT_STALE_THRESHOLD_DAYS } from "@shipscope/shared/rules";
 import { checkWebhookUrl, maskWebhookUrl, type Lookup } from "./webhook.js";
+import { defaultOrganization } from "../organization.js";
 import {
   ENVIRONMENTS,
   type AuditLogEntry,
@@ -39,15 +40,21 @@ export function newAuditId(): string {
 export class FlagsService {
   private readonly logger = new Logger(FlagsService.name);
 
+  /**
+   * The organization every read and write is in. One per server for now (the default organization); the session's
+   * organization replaces it in step 2 of docs/plan-wielodostepnosc.md.
+   */
+  private readonly organization = defaultOrganization();
+
   constructor(private readonly prisma: PrismaService) {}
 
   async listFlags(db: Db = this.prisma): Promise<Flag[]> {
-    const rows = await db.flag.findMany({ include: FLAG_INCLUDE, orderBy: { seq: "desc" } });
+    const rows = await db.flag.findMany({ where: { organization: this.organization }, include: FLAG_INCLUDE, orderBy: { seq: "desc" } });
     return rows.map(toFlag);
   }
 
   async listServices(): Promise<Service[]> {
-    const rows = await this.prisma.service.findMany({ include: SERVICE_INCLUDE, orderBy: { seq: "asc" } });
+    const rows = await this.prisma.service.findMany({ where: { organization: this.organization }, include: SERVICE_INCLUDE, orderBy: { seq: "asc" } });
     return rows.map((row) => toService(row));
   }
 
@@ -55,6 +62,7 @@ export class FlagsService {
   async listAuditLog(query: ParsedAuditQuery = { limit: 50 }): Promise<AuditLogPage> {
     const { limit, before, flagKey, serviceKey, action, actor, q } = query;
     const where: Prisma.AuditLogEntryWhereInput = {
+      organization: this.organization,
       flagKey,
       serviceKey,
       action,
@@ -78,10 +86,12 @@ export class FlagsService {
 
   /** Consumer view: `{ flagKey: boolean }` for one environment, optionally only flags bound to a service. */
   async evaluate(env: Environment, serviceKey?: string): Promise<Record<string, boolean>> {
-    const service = serviceKey ? await this.prisma.service.findUnique({ where: { key: serviceKey } }) : null;
+    const service = serviceKey
+      ? await this.prisma.service.findUnique({ where: { organization_key: { organization: this.organization, key: serviceKey } } })
+      : null;
     if (serviceKey && !service) throw new NotFoundException(`Unknown service "${serviceKey}".`);
     const rows = await this.prisma.flag.findMany({
-      where: service ? { services: { some: { serviceId: service.id } } } : undefined,
+      where: { organization: this.organization, ...(service ? { services: { some: { serviceId: service.id } } } : {}) },
       select: { key: true, environments: { where: { environment: env }, select: { enabled: true } } },
       orderBy: { seq: "desc" },
     });
@@ -114,12 +124,22 @@ export class FlagsService {
     const token = newServiceToken();
     const row = await this.locked(async (tx) => {
       const id = `svc-${input.key}`;
-      if (await tx.service.findFirst({ where: { OR: [{ key: input.key }, { id }] } }))
+      // Ids are unique in the whole database, keys within the organization.
+      if (await tx.service.findFirst({ where: { OR: [{ organization: this.organization, key: input.key }, { id }] } }))
         throw new ConflictException(`A service with the key "${input.key}" already exists.`);
       const now = new Date();
       const created = await tx.service.create({
         include: SERVICE_INCLUDE,
-        data: { id, key: input.key, name: input.name, registeredAt: now, registeredBy: actor, tokenHash: hashToken(token), credentialLastRotated: now },
+        data: {
+          id,
+          organization: this.organization,
+          key: input.key,
+          name: input.name,
+          registeredAt: now,
+          registeredBy: actor,
+          tokenHash: hashToken(token),
+          credentialLastRotated: now,
+        },
       });
       await this.audit(tx, { actor, action: "service-registered", serviceKey: input.key });
       return created;
@@ -134,7 +154,7 @@ export class FlagsService {
   async rotateCredential(serviceId: string, revokePrevious: boolean, actor: string): Promise<IssuedCredential> {
     const token = newServiceToken();
     const row = await this.locked(async (tx) => {
-      const current = await tx.service.findUnique({ where: { id: serviceId } });
+      const current = await tx.service.findUnique({ where: { id_organization: { id: serviceId, organization: this.organization } } });
       if (!current) throw new NotFoundException(`Service "${serviceId}" not found.`);
       const now = new Date();
       const keepPrevious = current.tokenHash !== null && !revokePrevious;
@@ -168,19 +188,25 @@ export class FlagsService {
     });
   }
 
+  /** A flag's unique key: its key within this organization. */
+  private flagKey(key: string) {
+    return { organization_key: { organization: this.organization, key } };
+  }
+
   private async flagByKey(db: Db, key: string): Promise<Flag> {
-    const row = await db.flag.findUnique({ where: { key }, include: FLAG_INCLUDE });
+    const row = await db.flag.findUnique({ where: this.flagKey(key), include: FLAG_INCLUDE });
     if (!row) throw new NotFoundException(`Flag "${key}" not found.`);
     return toFlag(row);
   }
 
   async createFlag(input: CreateFlagInput, actor: string): Promise<Flag> {
     return this.locked(async (tx) => {
-      if (await tx.flag.findUnique({ where: { key: input.key } })) throw new ConflictException(`A flag with the key "${input.key}" already exists.`);
-      if (input.dependsOn && !(await tx.flag.findUnique({ where: { key: input.dependsOn } }))) {
+      if (await tx.flag.findFirst({ where: { OR: [{ organization: this.organization, key: input.key }, { id: `flag-${input.key}` }] } }))
+        throw new ConflictException(`A flag with the key "${input.key}" already exists.`);
+      if (input.dependsOn && !(await tx.flag.findUnique({ where: this.flagKey(input.dependsOn) }))) {
         throw new BadRequestException(`"dependsOn" names a flag that does not exist: "${input.dependsOn}".`);
       }
-      const services = await tx.service.findMany({ where: { id: { in: input.serviceIds } } });
+      const services = await tx.service.findMany({ where: { organization: this.organization, id: { in: input.serviceIds } } });
       const missing = input.serviceIds.filter((id) => !services.some((s) => s.id === id));
       if (missing.length) throw new BadRequestException(`Unknown service id${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}.`);
 
@@ -188,6 +214,7 @@ export class FlagsService {
       await tx.flag.create({
         data: {
           id: `flag-${input.key}`,
+          organization: this.organization,
           key: input.key,
           description: input.description,
           type: input.type,
@@ -215,7 +242,7 @@ export class FlagsService {
     return this.locked(async (tx) => {
       await this.flagByKey(tx, flagKey);
       await tx.flag.update({
-        where: { key: flagKey },
+        where: this.flagKey(flagKey),
         data: {
           description: patch.description,
           owner: patch.owner,
@@ -253,10 +280,10 @@ export class FlagsService {
       const flags = await this.listFlags(tx);
       const flag = flags.find((f) => f.key === flagKey);
       if (!flag) throw new NotFoundException(`Flag "${flagKey}" not found.`);
-      const services = await tx.service.findMany({ select: { id: true, key: true } });
+      const services = await tx.service.findMany({ where: { organization: this.organization }, select: { id: true, key: true } });
       const check = canRetire(flag, flags, (id) => services.find((s) => s.id === id)?.key ?? id);
       if (!check.allowed) throw new ConflictException(check.blockers.join(" "));
-      await tx.flag.delete({ where: { key: flagKey } });
+      await tx.flag.delete({ where: this.flagKey(flagKey) });
       await this.audit(tx, { actor, action: "flag-retired", flagKey });
     });
   }
@@ -299,23 +326,23 @@ export class FlagsService {
   webhookLookup: Lookup | undefined;
 
   async getRuleSettings(): Promise<RuleSettings> {
-    const row = await this.prisma.ruleSettings.findUnique({ where: { id: 1 } });
+    const row = await this.prisma.ruleSettings.findUnique({ where: { organization: this.organization } });
     return { staleThresholdDays: row?.staleThresholdDays ?? DEFAULT_STALE_THRESHOLD_DAYS };
   }
 
   /** Stores the thresholds and notes the change in the audit log (nothing when unchanged). */
   async setRuleSettings(input: RuleSettings, actor: string): Promise<RuleSettings> {
     return this.prisma.$transaction(async (tx) => {
-      const before = (await tx.ruleSettings.findUnique({ where: { id: 1 } }))?.staleThresholdDays ?? DEFAULT_STALE_THRESHOLD_DAYS;
+      const before = (await tx.ruleSettings.findUnique({ where: { organization: this.organization } }))?.staleThresholdDays ?? DEFAULT_STALE_THRESHOLD_DAYS;
       if (before === input.staleThresholdDays) return input;
-      await tx.ruleSettings.upsert({ where: { id: 1 }, create: { id: 1, ...input }, update: input });
+      await tx.ruleSettings.upsert({ where: { organization: this.organization }, create: { organization: this.organization, ...input }, update: input });
       await this.audit(tx, { actor, action: "settings-updated", note: `stale threshold ${before} → ${input.staleThresholdDays} days` });
       return input;
     });
   }
 
   private async storedNotifications(): Promise<NotificationSettings> {
-    const row = await this.prisma.notificationSettings.findUnique({ where: { id: 1 } });
+    const row = await this.prisma.notificationSettings.findUnique({ where: { organization: this.organization } });
     return row ? { enabled: row.enabled, webhookUrl: row.webhookUrl } : { enabled: false, webhookUrl: process.env.NOTIFY_WEBHOOK_URL ?? "" };
   }
 
@@ -343,7 +370,7 @@ export class FlagsService {
       ...(next.webhookUrl !== stored.webhookUrl ? [next.webhookUrl ? `webhook URL set to ${maskWebhookUrl(next.webhookUrl)}` : "webhook URL removed"] : []),
     ];
     await this.prisma.$transaction(async (tx) => {
-      await tx.notificationSettings.upsert({ where: { id: 1 }, create: { id: 1, ...next }, update: next });
+      await tx.notificationSettings.upsert({ where: { organization: this.organization }, create: { organization: this.organization, ...next }, update: next });
       if (changes.length) await this.audit(tx, { actor, action: "settings-updated", note: changes.join(", ") });
     });
     return { enabled: next.enabled, webhookUrl: maskWebhookUrl(next.webhookUrl) };
@@ -416,6 +443,6 @@ export class FlagsService {
   }
 
   private async audit(db: Db, entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<void> {
-    await db.auditLogEntry.create({ data: { ...entry, id: newAuditId(), timestamp: new Date().toISOString() } });
+    await db.auditLogEntry.create({ data: { ...entry, id: newAuditId(), organization: this.organization, timestamp: new Date().toISOString() } });
   }
 }

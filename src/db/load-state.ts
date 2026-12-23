@@ -11,6 +11,7 @@ import { toDbReadMode } from "../flags/flag-mapper.js";
 import { auditLog as seedAudit, flags as seedFlags, services as seedServices } from "@shipscope/shared/seed";
 import { ENVIRONMENTS, type AuditLogEntry, type Environment, type Flag, type NotificationSettings, type Service } from "@shipscope/shared/types";
 import { prismaOptions } from "../prisma/prisma.service.js";
+import { defaultOrganization, UNOWNED } from "../organization.js";
 
 export interface State {
   flags: Flag[];
@@ -21,8 +22,12 @@ export interface State {
 
 export const seedState = (): State => ({ flags: seedFlags, services: seedServices, auditLog: seedAudit });
 
-/** Writes `state` into an empty database in one transaction. Returns false (and writes nothing) when it is not empty. */
-export async function loadState(prisma: PrismaClient, state: State): Promise<boolean> {
+/**
+ * Writes `state` into an empty database in one transaction, in `organization`. Returns false (and writes nothing) when
+ * it is not empty. The command line writes the rows unowned (""), and the API gives them its default organization at
+ * start-up: the migrate container that seeds does not know which organization that is.
+ */
+export async function loadState(prisma: PrismaClient, state: State, organization = defaultOrganization()): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     if ((await tx.flag.count()) + (await tx.service.count()) > 0) return false;
 
@@ -32,6 +37,7 @@ export async function loadState(prisma: PrismaClient, state: State): Promise<boo
       await tx.service.create({
         data: {
           id: s.id,
+          organization,
           key: s.key,
           name: s.name,
           registeredAt: s.registeredAt,
@@ -45,6 +51,7 @@ export async function loadState(prisma: PrismaClient, state: State): Promise<boo
       await tx.flag.create({
         data: {
           id: f.id,
+          organization,
           key: f.key,
           description: f.description,
           type: f.type,
@@ -68,8 +75,8 @@ export async function loadState(prisma: PrismaClient, state: State): Promise<boo
         },
       });
     }
-    await tx.auditLogEntry.createMany({ data: [...state.auditLog].reverse() });
-    if (state.notifications) await tx.notificationSettings.create({ data: { id: 1, ...state.notifications } });
+    await tx.auditLogEntry.createMany({ data: [...state.auditLog].reverse().map((entry) => ({ ...entry, organization })) });
+    if (state.notifications) await tx.notificationSettings.create({ data: { organization, ...state.notifications } });
     return true;
   });
 }
@@ -82,7 +89,7 @@ async function main(args: string[]): Promise<void> {
 
   const prisma = new PrismaClient(prismaOptions());
   try {
-    const loaded = await loadState(prisma, state);
+    const loaded = await loadState(prisma, state, UNOWNED);
     const what = file ?? "the demo seed data";
     if (loaded) console.log(`✓ Loaded ${state.flags.length} flags, ${state.services.length} services and ${state.auditLog.length} audit entries from ${what}`);
     else if (args.includes("--if-empty")) console.log(`The database already holds data — ${what} not loaded`);

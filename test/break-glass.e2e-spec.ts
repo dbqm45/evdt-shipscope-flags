@@ -28,7 +28,7 @@ describe("break-glass sign-in (e2e)", () => {
     });
     prisma = testPrisma();
     await resetDatabase(prisma);
-    await prisma.notificationSettings.create({ data: { id: 1, enabled: false, webhookUrl: "https://hooks.example.test/T000/B000/xyz" } });
+    await prisma.notificationSettings.create({ data: { organization: "default", enabled: false, webhookUrl: "https://hooks.example.test/T000/B000/xyz" } });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication());
     await app.init();

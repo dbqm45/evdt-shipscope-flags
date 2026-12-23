@@ -65,6 +65,7 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `src/main.ts`, `src/app.module.ts`, `src/app.setup.ts` | Nest bootstrap; global prefix `api`, `helmet`, `trust proxy` (`TRUST_PROXY`); `app.setup.ts` is shared with the e2e tests |
 | `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`, `/suite/apps`), `break-glass.ts` (scrypt hash check), `suite-apps.ts` (the suite's app switcher, below) |
+| `src/organization.ts`                               | organizations (`docs/plan-wielodostepnosc.md`): `defaultOrganization()` (`OIDC_ORGANIZATION`, else `default`), and `UnownedRows`, which gives rows without one (`""`: older data, `db:seed`, `db:import`) to it at start-up |
 | `src/health/health.controller.ts`                   | `GET /api/health`: 200 when the database answers, else 503 (Docker healthcheck)              |
 | `src/rate-limit.ts`                                 | rate limits per client address and route (`@nestjs/throttler`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_SDK_PER_MINUTE`); `@SdkRoute()` marks the consumer route; `@StrictLimit()` a fixed limit that applies even when the general one is off (break-glass) |
 | `src/flags/*.controller.ts`                        | routes: `flags` (create/update/retire, `/:key/environments/:env`, `/:key/services/:id`), `services` (register, `/:id/credential`), `audit-log` (pages with a `before` cursor and filters), `settings` (`/settings/notifications`, `/settings/rules`), `sdk` (the consumer route `GET /v1/sdk/flags`, also at `/sdk/flags`) |
@@ -159,6 +160,9 @@ webhook (Admins) and lists the flags notified on their own (`notify`), each link
   the request body. Keep the dashboard's role checks (`lib/permissions.ts`, the store) in step with the server's.
 - **Service credentials are shown once and never stored**: only `hashToken(...)` digests go to the database, and
   `toService` exposes neither. A rotation keeps the previous credential for `CREDENTIAL_GRACE_MS` (24 h).
+- **Every row belongs to one organization** (`docs/plan-wielodostepnosc.md`): `Service`, `Flag`, `FlagServiceBinding`,
+  `AuditLogEntry` and the settings tables carry `organization`; keys are unique within it, a binding's composite keys
+  keep its flag and service in one, and every query of `FlagsService` names it (for now the default organization).
 - **Every schema change ships with its migration**: edit `prisma/schema.prisma`, run
   `npm run db:migrate -- --name <change>`, commit both; CI fails on a schema without its migration. Keep
   `flag-mapper.ts` in step, so the API keeps returning the shapes in `shared/types.ts`. Never edit an applied

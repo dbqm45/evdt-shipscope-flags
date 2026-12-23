@@ -32,9 +32,12 @@ enum ReadMode {
 
 model Service {
   id                     String               @id
+  /// The suite organization (its alias) the row belongs to. "" only for rows written before organizations, until the
+  /// API gives them the default organization at start-up (src/organization.ts).
+  organization           String
   /// Registration order: the API lists services as they were registered.
   seq                    Int                  @unique @default(autoincrement())
-  key                    String               @unique
+  key                    String
   name                   String
   registeredAt           DateTime             @db.Timestamptz(3)
   registeredBy           String
@@ -46,6 +49,11 @@ model Service {
   credentialLastRotated  DateTime             @db.Timestamptz(3)
   bindings               FlagServiceBinding[]
   checkIns               ServiceCheckIn[]
+
+  /// A key is unique within an organization; another organization may use the same one.
+  @@unique([organization, key])
+  /// The target of FlagServiceBinding's composite keys, so a binding cannot join two organizations.
+  @@unique([id, organization])
 }
 
 /// When a service last read its flags for an environment with its own credential (the drift rule compares it with
@@ -61,9 +69,12 @@ model ServiceCheckIn {
 
 model Flag {
   id           String               @id
+  /// The suite organization (its alias) the row belongs to. "" only for rows written before organizations, until the
+  /// API gives them the default organization at start-up (src/organization.ts).
+  organization String
   /// Insertion order: the API lists flags newest first, as the dashboard shows them.
   seq          Int                  @unique @default(autoincrement())
-  key          String               @unique
+  key          String
   description  String
   type         FlagType
   createdAt    DateTime             @db.Timestamptz(3)
@@ -77,6 +88,9 @@ model Flag {
   notify       Boolean              @default(false)
   environments FlagEnvironment[]
   services     FlagServiceBinding[]
+
+  @@unique([organization, key])
+  @@unique([id, organization])
 }
 
 model FlagEnvironment {
@@ -93,46 +107,51 @@ model FlagEnvironment {
 model FlagServiceBinding {
   flagId          String
   serviceId       String
+  /// The organization of both the flag and the service: each relation's key includes it.
+  organization    String
   /// Position of the service in the flag's list, as it was assigned.
   position        Int
   readMode        ReadMode
   /// Value baked into the service's code per environment ({ "test": true, ... }); null = not recorded yet.
   buildTimeValues Json?
   removedFromCode Boolean?
-  flag            Flag     @relation(fields: [flagId], references: [id], onDelete: Cascade)
-  service         Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  flag            Flag     @relation(fields: [flagId, organization], references: [id, organization], onDelete: Cascade)
+  service         Service  @relation(fields: [serviceId, organization], references: [id, organization], onDelete: Restrict)
 
   @@id([flagId, serviceId])
 }
 
 /// Append-only history. Keys are copied, not referenced, so entries outlive retired flags and services.
 model AuditLogEntry {
-  id          String       @id
-  seq         Int          @unique @default(autoincrement())
-  timestamp   DateTime     @db.Timestamptz(3)
-  actor       String
-  action      String
-  flagKey     String?
-  serviceKey  String?
-  environment Environment?
-  from        String?
-  to          String?
-  note        String?
+  id           String       @id
+  /// The organization whose flag, service or setting the entry is about ("" until assigned, as on Service).
+  organization String
+  seq          Int          @unique @default(autoincrement())
+  timestamp    DateTime     @db.Timestamptz(3)
+  actor        String
+  action       String
+  flagKey      String?
+  serviceKey   String?
+  environment  Environment?
+  from         String?
+  to           String?
+  note         String?
 
   @@index([timestamp])
   @@index([flagKey])
+  @@index([organization, timestamp])
 }
 
-/// One row (id = 1): prod change notifications.
+/// One row per organization: its prod change notifications. Missing = off, with NOTIFY_WEBHOOK_URL for the default one.
 model NotificationSettings {
-  id         Int     @id @default(1)
-  enabled    Boolean
-  webhookUrl String
+  organization String  @id
+  enabled      Boolean
+  webhookUrl   String
 }
 
-/// One row (id = 1): thresholds of the business rules an Admin can change. Missing = the defaults.
+/// One row per organization: thresholds of the business rules its Admin can change. Missing = the defaults.
 model RuleSettings {
-  id                 Int @id @default(1)
+  organization       String @id
   staleThresholdDays Int
 }
 
@@ -145,20 +164,20 @@ enum UserRole {
 /// A dashboard user signed in through OIDC (src/auth). The browser holds a random token in an HttpOnly cookie; only
 /// its SHA-256 is stored, as the id. The role is taken from the identity provider at sign-in.
 model Session {
-  id        String   @id
+  id         String   @id
   /// Who the audit log names: preferred_username, else email, else the subject.
-  username  String
-  name      String
-  email     String?
-  role      UserRole
+  username   String
+  name       String
+  email      String?
+  role       UserRole
   /// The ID token, sent back to the identity provider on sign-out (id_token_hint).
-  idToken   String?
+  idToken    String?
   /// The provider's subject (the ID token's sub), for the suite's app switcher; null for break-glass and older sessions.
-  subject   String?
+  subject    String?
   /// Started with the break-glass password (src/auth/break-glass.ts), not through the identity provider.
-  breakGlass Boolean @default(false)
-  createdAt DateTime @db.Timestamptz(3)
-  expiresAt DateTime @db.Timestamptz(3)
+  breakGlass Boolean  @default(false)
+  createdAt  DateTime @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
 }
