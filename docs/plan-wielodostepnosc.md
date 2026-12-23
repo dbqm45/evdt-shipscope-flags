@@ -1,6 +1,6 @@
 # DI Release Control dla wielu firm (wielodostępność): plan
 
-Stan: 2026-12-23, propozycja do przyjęcia przez właściciela (decyzje niżej). Źródło: dbqm45/pdi
+Stan: 2026-12-23, plan przyjęty (rekomendacje decyzji 2, 3 i 5 potwierdził właściciel 2026-12-23). Źródło: dbqm45/pdi
 `docs/plan-pilot-uzytkownikow.md`, decyzja 5 (wielodostępność w każdej aplikacji, jedna instalacja, organizacja
 z podpisanego źródła, test izolacji w CI) i etap 1, punkt 3 (po Sprintdecku i DI Channels).
 
