@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Put } from "@nestjs/common";
-import { Actor } from "../auth/auth.guard.js";
+import { Actor, Organization } from "../auth/auth.guard.js";
 import { parseNotificationSettings, parseRuleSettings } from "./flags.input.js";
 import { FlagsService } from "./flags.service.js";
 
@@ -12,29 +12,29 @@ export class SettingsController {
   constructor(private readonly flags: FlagsService) {}
 
   @Get("rules")
-  rules() {
-    return this.flags.getRuleSettings();
+  rules(@Organization() organization: string) {
+    return this.flags.getRuleSettings(organization);
   }
 
   /** Every change is noted in the audit log. */
   @Put("rules")
-  setRules(@Body() body: unknown, @Actor() actor: string) {
-    return this.flags.setRuleSettings(parseRuleSettings(body), actor);
+  setRules(@Organization() organization: string, @Body() body: unknown, @Actor() actor: string) {
+    return this.flags.setRuleSettings(organization, parseRuleSettings(body), actor);
   }
 
   @Get("notifications")
-  get() {
-    return this.flags.getNotifications();
+  get(@Organization() organization: string) {
+    return this.flags.getNotifications(organization);
   }
 
   /** Every change is noted in the audit log. */
   @Put("notifications")
-  set(@Body() body: unknown, @Actor() actor: string) {
-    return this.flags.setNotifications(parseNotificationSettings(body), actor);
+  set(@Organization() organization: string, @Body() body: unknown, @Actor() actor: string) {
+    return this.flags.setNotifications(organization, parseNotificationSettings(body), actor);
   }
 
   @Post("notifications/test")
-  test() {
-    return this.flags.testNotification();
+  test(@Organization() organization: string) {
+    return this.flags.testNotification(organization);
   }
 }

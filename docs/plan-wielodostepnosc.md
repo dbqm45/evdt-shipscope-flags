@@ -87,6 +87,16 @@ Każdy krok to osobny PR po sygnale właściciela; każdy krok z kodem kończy s
    w organizacji domyślnej; czyszczenie dziennika per organizacja. Test izolacji w CI (e2e, dwie organizacje):
    flagi, serwisy, dziennik, ustawienia i odpowiedź SDK jednej nie pokazują nic z drugiej, a zmiana po kluczu
    z drugiej organizacji daje 404.
+   - Zrobione 2026-12-24: migracja `20261224090000_organization_rls` (polityki `organization_rows`, `unowned_rows`
+     dla wierszy bez organizacji, `read_all_organizations` tylko do odczytu serwisów, flag i dziennika oraz
+     `parent_rows` dla stanów flag i meldunków serwisów), pomocniki `scoped()`, `acrossOrganizations()`,
+     `forLoading()` i `enterOrganization()` w `src/organization.ts`, każda metoda `FlagsService` z organizacją,
+     trasy przez `@Organization()` (na razie organizacja domyślna), blokada reguł per organizacja. Zamiast funkcji
+     bazy organizację poświadczenia daje odczyt `acrossOrganizations()`: funkcja właściciela tabel też podlega
+     `FORCE`, więc i tak potrzebowałaby takiego wyjątku. Identyfikatory poza organizacją domyślną kończą się
+     `~<organizacja>`. Webhook z `NOTIFY_WEBHOOK_URL` i zdarzenia break-glass należą tylko do organizacji
+     domyślnej. Testy działają jako rola bez uprawnień superużytkownika (`test/app-role.ts`): OR-07–OR-11
+     i `test/organizations.e2e-spec.ts` (ORG-E2E-01–03).
 3. **Logowanie i sesja.** Organizacje i role z claimu (decyzja 1), migracja `Session` (`organization`,
    `organizations`), `GET /api/me` z organizacją bieżącą i listą, `POST /api/session/organization` (decyzja 2),
    `@Actor()` i trasy biorą organizację z sesji, menu suity z organizacji bieżącej, break-glass w organizacji

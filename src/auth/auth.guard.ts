@@ -12,6 +12,7 @@ import type { Role } from "@shipscope/shared/types";
 import type { Request } from "express";
 import type { SignedInUser } from "./auth-config.js";
 import { Sessions } from "./sessions.js";
+import { defaultOrganization } from "../organization.js";
 
 // Every route needs a signed-in user unless marked @Public() (health, the consumer endpoint, the sign-in routes).
 // Reading needs any role; a change needs the role named by @RequireRole() on the route, else Admin. A change must
@@ -40,6 +41,12 @@ export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionC
 
 /** Who the audit log names for a change made by this request. */
 export const Actor = createParamDecorator((_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<AuthedRequest>().user!.username);
+
+/**
+ * The organization this request works in. For now every signed-in person works in the default organization; step 3 of
+ * docs/plan-wielodostepnosc.md takes it from the session. Never from the request itself.
+ */
+export const Organization = createParamDecorator(() => defaultOrganization());
 
 @Injectable()
 export class AuthGuard implements CanActivate {

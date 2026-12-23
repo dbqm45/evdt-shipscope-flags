@@ -2,7 +2,7 @@ import { UnauthorizedException } from "@nestjs/common";
 import { hashToken, identifySdkCaller, newServiceToken } from "./sdk-auth.js";
 
 describe("identifySdkCaller", () => {
-  const checkout = { id: "svc-checkout", key: "checkout" };
+  const checkout = { id: "svc-checkout", key: "checkout", organization: "default" };
   const findService = async (tokenHash: string) => (tokenHash === hashToken("ssf_checkout") ? checkout : null);
 
   it("identifies a service by its credential", async () => {

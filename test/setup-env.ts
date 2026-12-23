@@ -1,11 +1,14 @@
 // Runs before every test file. Tests that touch the database use TEST_DATABASE_URL only: they truncate tables,
-// so DATABASE_URL (the development database, possibly from .env) is never used by a test.
+// so DATABASE_URL (the development database, possibly from .env) is never used by a test. The app under test reaches
+// the test database as a role without superuser rights (test/app-role.ts), so row-level security applies to it.
+import { appDatabaseUrl } from "./app-role.js";
+
 try {
   process.loadEnvFile(".env");
 } catch {
   // no .env file
 }
-if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = appDatabaseUrl(process.env.TEST_DATABASE_URL);
 else delete process.env.DATABASE_URL;
 
 // Sign-in settings for the app under test. The provider is never contacted unless a test starts its own fake one

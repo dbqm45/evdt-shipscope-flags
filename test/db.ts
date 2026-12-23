@@ -1,7 +1,10 @@
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { prismaOptions } from "../src/prisma/prisma.service.js";
 
-/** The database for tests (TEST_DATABASE_URL, see .env.example); its tables are truncated by the tests. */
+/**
+ * The database for tests (TEST_DATABASE_URL, see .env.example), as its own user: fixtures and truncation, past row-level
+ * security. The app under test (PrismaService) and appPrisma() use the app's role instead (test/app-role.ts).
+ */
 export function testPrisma(): PrismaClient {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {
@@ -11,6 +14,12 @@ export function testPrisma(): PrismaClient {
     );
   }
   return new PrismaClient(prismaOptions(url));
+}
+
+/** The test database as the app's role, under row-level security like the API (DATABASE_URL, set by test/setup-env.ts). */
+export function appPrisma(): PrismaClient {
+  testPrisma(); // the same message when TEST_DATABASE_URL is missing
+  return new PrismaClient(prismaOptions(process.env.DATABASE_URL));
 }
 
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {

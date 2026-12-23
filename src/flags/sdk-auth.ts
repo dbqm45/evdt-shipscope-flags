@@ -16,7 +16,7 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest();
 /** What is stored for a credential. Credentials are random, so a plain SHA-256 needs no salt or slow hash. */
 export const hashToken = (token: string) => sha256(token).toString("hex");
 
-export type SdkCaller = { service: { id: string; key: string } } | { shared: true };
+export type SdkCaller = { service: { id: string; key: string; organization: string } } | { shared: true };
 
 /**
  * Identifies the caller from the Authorization header: a service by its credential (`findService` looks up the digest),
@@ -24,7 +24,7 @@ export type SdkCaller = { service: { id: string; key: string } } | { shared: tru
  */
 export async function identifySdkCaller(
   authorization: string | undefined,
-  findService: (tokenHash: string) => Promise<{ id: string; key: string } | null>,
+  findService: (tokenHash: string) => Promise<{ id: string; key: string; organization: string } | null>,
   sharedToken = process.env.SDK_TOKEN,
 ): Promise<SdkCaller> {
   const sent = authorization?.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : "";

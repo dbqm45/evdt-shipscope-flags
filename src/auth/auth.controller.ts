@@ -15,6 +15,7 @@ import {
 import type { Request, Response } from "express";
 import type { SignedInUser } from "./auth-config.js";
 import { FlagsService } from "../flags/flags.service.js";
+import { defaultOrganization } from "../organization.js";
 import { StrictLimit } from "../rate-limit.js";
 import { BREAK_GLASS_SESSION_MS, BREAK_GLASS_USERNAME, breakGlassHash, verifyBreakGlassPassword } from "./break-glass.js";
 import { CSRF_HEADER, CSRF_VALUE, CurrentUser, Public } from "./auth.guard.js";
@@ -144,6 +145,7 @@ export class AuthController {
     if (!(await verifyBreakGlassPassword(password, this.breakGlass))) {
       this.logger.warn(`Failed break-glass sign-in ${from}`);
       await this.flags.recordSecurityEvent(
+        defaultOrganization(),
         { actor: BREAK_GLASS_USERNAME, action: "break-glass-failed", note: `wrong password ${from}` },
         `:warning: Failed break-glass sign-in to ShipScope Flags ${chatText(from)}.`,
       );
@@ -154,6 +156,7 @@ export class AuthController {
     res.append("Set-Cookie", this.sessions.sessionCookie(token, BREAK_GLASS_SESSION_MS / 1000));
     this.logger.warn(`Break-glass sign-in ${from}: ${reason}`);
     await this.flags.recordSecurityEvent(
+      defaultOrganization(),
       { actor: BREAK_GLASS_USERNAME, action: "break-glass-login", note: `${reason} (${from})` },
       `:rotating_light: Break-glass sign-in to ShipScope Flags ${chatText(from)}. Reason: ${chatText(reason)}`,
     );
