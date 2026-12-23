@@ -50,19 +50,24 @@ export class AuditRetention implements OnApplicationBootstrap, OnModuleDestroy {
     return this.prisma.$transaction(async (tx) => {
       const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(${PRUNE_LOCK}) AS locked`;
       if (!locked) return null;
-      const { count } = await tx.auditLogEntry.deleteMany({ where: { timestamp: { lt: cutoff } } });
-      if (count > 0) {
+      // Each organization's log notes its own removal.
+      const groups = await tx.auditLogEntry.groupBy({ by: ["organization"], where: { timestamp: { lt: cutoff } }, _count: { _all: true } });
+      let count = 0;
+      for (const { organization } of groups) {
+        const removed = (await tx.auditLogEntry.deleteMany({ where: { organization, timestamp: { lt: cutoff } } })).count;
+        count += removed;
         await tx.auditLogEntry.create({
           data: {
             id: newAuditId(),
+            organization,
             timestamp: now,
             actor: "shipscope",
             action: "audit-log-pruned",
-            note: `removed ${count} ${count === 1 ? "entry" : "entries"} older than ${cutoff.toISOString().slice(0, 10)} (kept ${days} days)`,
+            note: `removed ${removed} ${removed === 1 ? "entry" : "entries"} older than ${cutoff.toISOString().slice(0, 10)} (kept ${days} days)`,
           },
         });
-        this.logger.log(`Removed ${count} audit entries older than ${cutoff.toISOString()}.`);
       }
+      if (count > 0) this.logger.log(`Removed ${count} audit entries older than ${cutoff.toISOString()}.`);
       return count;
     });
   }

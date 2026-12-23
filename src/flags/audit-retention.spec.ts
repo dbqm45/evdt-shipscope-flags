@@ -30,7 +30,14 @@ describe("AuditRetention (PostgreSQL)", () => {
   beforeEach(async () => {
     await resetDatabase(prisma);
     await prisma.auditLogEntry.createMany({
-      data: [800, 731, 729, 10].map((age) => ({ id: `e${age}`, timestamp: daysAgo(age), actor: "m.chen", action: "env-enabled", flagKey: "f" })),
+      data: [800, 731, 729, 10].map((age) => ({
+        id: `e${age}`,
+        organization: "default",
+        timestamp: daysAgo(age),
+        actor: "m.chen",
+        action: "env-enabled",
+        flagKey: "f",
+      })),
     });
   });
 
@@ -45,12 +52,30 @@ describe("AuditRetention (PostgreSQL)", () => {
 
     expect(await remaining()).toEqual(["e729", "e10", expect.stringMatching(/^srv-/)]);
     const note = await prisma.auditLogEntry.findFirstOrThrow({ where: { action: "audit-log-pruned" } });
-    expect(note).toMatchObject({ actor: "shipscope", note: "removed 2 entries older than 2024-10-26 (kept 730 days)" });
+    expect(note).toMatchObject({ organization: "default", actor: "shipscope", note: "removed 2 entries older than 2024-10-26 (kept 730 days)" });
     expect(note.timestamp).toEqual(NOW);
 
     // Nothing more to remove: no further entry about it.
     expect(await retention.prune(NOW, 730)).toBe(0);
     expect(await prisma.auditLogEntry.count({ where: { action: "audit-log-pruned" } })).toBe(1);
+  });
+
+  it("notes the removal in the log of each organization that lost entries", async () => {
+    await prisma.auditLogEntry.createMany({
+      data: [
+        { id: "g800", organization: "globex", timestamp: daysAgo(800), actor: "a.lee", action: "env-enabled", flagKey: "f" },
+        { id: "i10", organization: "initech", timestamp: daysAgo(10), actor: "a.lee", action: "env-enabled", flagKey: "f" },
+      ],
+    });
+
+    expect(await retention.prune(NOW, 730)).toBe(3);
+
+    const notes = await prisma.auditLogEntry.findMany({ where: { action: "audit-log-pruned" }, orderBy: { organization: "asc" } });
+    expect(notes.map((n) => [n.organization, n.note])).toEqual([
+      ["default", "removed 2 entries older than 2024-10-26 (kept 730 days)"],
+      ["globex", "removed 1 entry older than 2024-10-26 (kept 730 days)"],
+    ]);
+    expect(await prisma.auditLogEntry.count({ where: { organization: "initech" } })).toBe(1);
   });
 
   it("keeps everything when the retention is 0", async () => {

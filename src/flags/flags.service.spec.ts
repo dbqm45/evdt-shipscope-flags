@@ -425,7 +425,9 @@ describe("FlagsService (PostgreSQL)", () => {
       expect(await serviceByToken(token)).not.toBeNull();
       expect((await auditEntries())[0]).toMatchObject({ note: "previous credential revoked" });
 
-      await prisma.service.create({ data: { id: "svc-old", key: "old", name: "old", registeredAt: T0, registeredBy: "seed", credentialLastRotated: T0 } });
+      await prisma.service.create({
+        data: { id: "svc-old", organization: "default", key: "old", name: "old", registeredAt: T0, registeredBy: "seed", credentialLastRotated: T0 },
+      });
       expect((await flags.listServices()).find((s) => s.key === "old")).toMatchObject({ hasCredential: false });
       const issued = await flags.rotateCredential("svc-old", false, "a.kowalska");
       expect(issued.service).toMatchObject({ hasCredential: true, credentialStatus: "active" });

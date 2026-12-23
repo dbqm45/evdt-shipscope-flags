@@ -73,6 +73,12 @@ Każdy krok to osobny PR po sygnale właściciela; każdy krok z kodem kończy s
 
    Kod dalej obsługuje jedną organizację (domyślną), więc zachowanie się nie zmienia. Testy: migracja na bazie
    z danymi sprzed zmiany, ta sama nazwa flagi w dwóch organizacjach, odmowa powiązania między organizacjami.
+   - Zrobione 2026-12-23: migracja `20261223210000_organizations`, `src/organization.ts` (`defaultOrganization()`,
+     `assignUnownedRows()` jednym poleceniem dla serwisów, flag i powiązań, `UnownedRows` przy starcie API),
+     zapytania `FlagsService` w organizacji domyślnej, czyszczenie dziennika z wpisem w dzienniku każdej organizacji,
+     `db:seed`/`db:import` zapisują wiersze bez organizacji; testy `src/organization.spec.ts` (OR-01–OR-06).
+     Identyfikatory (`flag-<klucz>`, `svc-<klucz>`) są nadal unikalne w całej bazie: ta sama nazwa w drugiej
+     organizacji dostanie inny identyfikator w kroku 2.
 2. **Serwis i RLS.** Każda metoda `FlagsService` dostaje organizację; jeden pomocnik `scoped()` ustawia
    `app.organization` w transakcji (`set_config(..., true)`); polityki RLS z `FORCE` na tabelach z organizacją
    (sesje bez RLS: nie należą do organizacji, szuka się ich po skrócie tokenu); blokada reguł per organizacja
