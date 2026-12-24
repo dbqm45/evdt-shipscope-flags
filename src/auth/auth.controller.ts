@@ -13,12 +13,12 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
-import type { SignedInUser } from "./auth-config.js";
+import type { SessionUser } from "./auth-config.js";
 import { FlagsService } from "../flags/flags.service.js";
 import { defaultOrganization } from "../organization.js";
 import { StrictLimit } from "../rate-limit.js";
 import { BREAK_GLASS_SESSION_MS, BREAK_GLASS_USERNAME, breakGlassHash, verifyBreakGlassPassword } from "./break-glass.js";
-import { CSRF_HEADER, CSRF_VALUE, CurrentUser, Public } from "./auth.guard.js";
+import { CSRF_HEADER, CSRF_VALUE, CurrentUser, Public, RequireRole } from "./auth.guard.js";
 import { OidcClient, type LoginChecks } from "./oidc.js";
 import { cookie, readCookie, Sessions } from "./sessions.js";
 import { SuiteApps } from "./suite-apps.js";
@@ -36,6 +36,15 @@ function parseBreakGlass(input: unknown): { password: string; reason: string } {
   if (!password) throw new BadRequestException("The break-glass password is required.");
   if (reason.length < 10 || reason.length > 500) throw new BadRequestException("Say in 10 to 500 characters why break-glass access is needed.");
   return { password, reason };
+}
+
+/** The body of an organization switch: the alias of one of the person's organizations. */
+function parseOrganizationSwitch(input: unknown): string {
+  const body = input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
+  const unknown = Object.keys(body).filter((k) => k !== "organization");
+  if (unknown.length) throw new BadRequestException(`Unknown field: ${unknown[0]}.`);
+  if (typeof body.organization !== "string" || !body.organization) throw new BadRequestException('"organization" must name one of your organizations.');
+  return body.organization;
 }
 
 /** User text in a Slack-compatible message: without <, > and & it cannot mention anyone or make a link. */
@@ -113,7 +122,7 @@ export class AuthController {
       const config = this.oidc.config;
       const token = await this.sessions.create(user, idToken, config.sessionTtlMs, new Date(), subject);
       res.append("Set-Cookie", this.sessions.sessionCookie(token, Math.floor(config.sessionTtlMs / 1000)));
-      this.logger.log(`${user.username} signed in as ${user.role}`);
+      this.logger.log(`${user.username} signed in as ${user.role} in ${user.organization}`);
       this.backToApp(res);
     } catch (err) {
       this.logger.warn(`Sign-in failed: ${(err as Error).message}`);
@@ -151,7 +160,16 @@ export class AuthController {
       );
       throw new UnauthorizedException("Wrong break-glass password. The attempt was logged.");
     }
-    const user: SignedInUser = { username: BREAK_GLASS_USERNAME, name: "Break-glass admin", role: "admin", breakGlass: true };
+    // Only in the default organization (decision 5 of docs/plan-wielodostepnosc.md): its data, its webhook.
+    const organization = defaultOrganization();
+    const user: SessionUser = {
+      username: BREAK_GLASS_USERNAME,
+      name: "Break-glass admin",
+      role: "admin",
+      breakGlass: true,
+      organization,
+      organizations: [{ organization, role: "admin" }],
+    };
     const token = await this.sessions.create(user, undefined, BREAK_GLASS_SESSION_MS);
     res.append("Set-Cookie", this.sessions.sessionCookie(token, BREAK_GLASS_SESSION_MS / 1000));
     this.logger.warn(`Break-glass sign-in ${from}: ${reason}`);
@@ -178,21 +196,37 @@ export class AuthController {
   }
 
   /**
-   * The suite's app switcher (di-contract 0.38.0): the signed-in person's applications in OIDC_ORGANIZATION, from the
-   * suite's identity service, or { apps: null } when there is no menu to show (no organization set, a break-glass or
-   * older session, not a member, or the identity service failed). 401 when nobody is signed in.
+   * The suite's app switcher (di-contract 0.38.0): the signed-in person's applications in the session's organization,
+   * from the suite's identity service, or { apps: null } when there is no menu to show (no OIDC_ORGANIZATION set, a
+   * break-glass or older session, not a member, or the identity service failed). 401 when nobody is signed in.
    */
   @Get("suite/apps")
-  async suiteAppsOf(@Req() req: Request, @Res({ passthrough: true }) res: Response, @CurrentUser() user: SignedInUser) {
+  async suiteAppsOf(@Req() req: Request, @Res({ passthrough: true }) res: Response, @CurrentUser() user: SessionUser) {
     res.setHeader("Cache-Control", "no-store");
     const subject = user.breakGlass ? null : await this.sessions.suiteSubject(this.sessions.tokenOf(req.headers.cookie));
-    const list = subject ? await this.suiteApps.forPerson(subject) : null;
+    const list = subject ? await this.suiteApps.forPerson(subject, user.organization) : null;
     return list ? { organization: list.organization, current: this.oidc.config.clientId, apps: list.applications } : { apps: null };
   }
 
-  /** The signed-in user (401 when nobody is). */
+  /** The signed-in user, with the organization the session works in and the others they may switch to (401 when nobody is). */
   @Get("me")
-  me(@CurrentUser() user: SignedInUser) {
+  me(@CurrentUser() user: SessionUser) {
     return user;
+  }
+
+  /**
+   * Moves the session into another of the person's organizations (decision 2 of docs/plan-wielodostepnosc.md); the role
+   * becomes theirs there. 403 for an organization the sign-in did not give them. Any role may switch; the CSRF header
+   * is checked by the guard, as for every change.
+   */
+  @Post("session/organization")
+  @RequireRole("viewer")
+  @HttpCode(200)
+  async switchOrganization(@Req() req: Request, @Body() body: unknown, @CurrentUser() user: SessionUser) {
+    const organization = parseOrganizationSwitch(body);
+    const switched = await this.sessions.switchOrganization(this.sessions.tokenOf(req.headers.cookie), organization);
+    if (!switched) throw new ForbiddenException("You are not a member of that organization.");
+    if (switched.organization !== user.organization) this.logger.log(`${user.username} switched to ${switched.organization} as ${switched.role}`);
+    return switched;
   }
 }

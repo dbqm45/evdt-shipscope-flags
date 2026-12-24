@@ -102,6 +102,14 @@ Każdy krok to osobny PR po sygnale właściciela; każdy krok z kodem kończy s
    `@Actor()` i trasy biorą organizację z sesji, menu suity z organizacji bieżącej, break-glass w organizacji
    domyślnej (decyzja 5), komunikat logowania dla osoby bez roli w żadnej organizacji. Testy: claim z dwiema
    organizacjami, rola różna w każdej, przełączenie na organizację spoza sesji = 403.
+   - Zrobione 2026-12-24: `membershipsFromClaims()` daje organizacje osoby z rolą w każdej (tylko poprawne aliasy,
+     rola tylko z wpisu tej organizacji); `OIDC_ORGANIZATION` nie jest już bramką, tylko organizacją domyślną, od
+     której zaczyna jej członek, a inny zaczyna od pierwszej swojej. Migracja `20261224120000_session_organization`
+     (`Session.organization`, `organizations`; starsze sesje pracują w organizacji domyślnej), `@Organization()`
+     z sesji, `GET /api/me` z organizacją i listą, `POST /api/session/organization` (403 dla organizacji spoza
+     listy z logowania), menu suity dla organizacji sesji, break-glass w organizacji domyślnej, nowe komunikaty
+     `not-member` i `no-role`. Testy: `auth-config.spec.ts`, logowanie e2e z trzema organizacjami (jedna bez roli)
+     oraz ORG-E2E-04 i ORG-E2E-05.
 4. **Dashboard.** Nazwa organizacji w pasku bocznym i okruchach, przełącznik w pasku górnym (tylko przy kilku
    organizacjach), po przełączeniu wczytanie danych od nowa; tryb demo bez zmian. Test w przeglądarce (axe-core)
    z przełącznikiem.

@@ -130,7 +130,15 @@ describe("sign-in and roles (e2e)", () => {
     await request(app.getHttpServer())
       .get("/api/me")
       .set("Cookie", session)
-      .expect(200, { username: "a.kowalska", name: "Anna Kowalska", email: "a.kowalska@example.com", role: "editor" });
+      .expect(200, {
+        username: "a.kowalska",
+        name: "Anna Kowalska",
+        email: "a.kowalska@example.com",
+        role: "editor",
+        // A provider without organizations: everyone works in the default one.
+        organization: "default",
+        organizations: [{ organization: "default", role: "editor" }],
+      });
     // The provider's subject stays on the server, for the suite's app switcher: never in /api/me.
     expect((await prisma.session.findMany({ select: { subject: true } })).map((row) => row.subject)).toEqual(["u-1"]);
 
@@ -166,16 +174,44 @@ describe("sign-in and roles (e2e)", () => {
     }
   });
 
-  it("tells a person outside the required organization why sign-in failed", async () => {
+  it("signs a person in to every organization they have a role in, starting in the configured one, and lets them switch", async () => {
     const oidc = app.get((await import("../src/auth/oidc.js")).OidcClient);
     oidc.config.organization = "acme";
+    oidc.config.viewerRoles = ["shipscope-viewer"];
     try {
       // The roles per organization, as the suite gives them.
-      const admin = { realm_access: { roles: ["shipscope-admin"] } };
-      expect(await login({ organization: { globex: admin } })).toEqual({ location: "http://flags.test/?login_error=not-member", session: undefined });
-      expect((await login({ organization: { acme: admin } })).session).toBeDefined();
+      const roles = (...names: string[]) => ({ realm_access: { roles: names } });
+      const both = (await login({ organization: { globex: roles("shipscope-admin"), acme: roles("shipscope-editor"), initech: roles() } })).session;
+      const person = as(app, both);
+      expect((await person.get("/api/me").expect(200)).body).toMatchObject({
+        role: "editor",
+        organization: "acme",
+        organizations: [
+          { organization: "acme", role: "editor" },
+          { organization: "globex", role: "admin" },
+        ],
+      });
+      expect((await person.post("/api/session/organization").send({ organization: "globex" }).expect(200)).body).toMatchObject({
+        role: "admin",
+        organization: "globex",
+      });
+      expect((await person.get("/api/me").expect(200)).body).toMatchObject({ role: "admin", organization: "globex" });
+      // No role in initech, so not one of theirs; nothing changes.
+      await person.post("/api/session/organization").send({ organization: "initech" }).expect(403);
+      expect((await person.get("/api/me").expect(200)).body).toMatchObject({ role: "admin", organization: "globex" });
+
+      // Not in the configured organization: the first of theirs.
+      const elsewhere = (await login({ organization: { globex: roles("shipscope-viewer") } })).session;
+      expect((await as(app, elsewhere).get("/api/me").expect(200)).body).toMatchObject({ role: "viewer", organization: "globex" });
+      // In no organization, or with a role in none: refused, with the reason.
+      expect(await login({ realm_access: { roles: ["shipscope-admin"] } })).toEqual({
+        location: "http://flags.test/?login_error=not-member",
+        session: undefined,
+      });
+      expect(await login({ organization: { acme: roles("other-app") } })).toEqual({ location: "http://flags.test/?login_error=no-role", session: undefined });
     } finally {
       delete oidc.config.organization;
+      oidc.config.viewerRoles = [];
     }
   });
 

@@ -23,6 +23,16 @@ export interface SignedInUser {
   role: Role;
   /** Signed in with the break-glass password during an identity-provider outage (an Admin, for a short session). */
   breakGlass?: boolean;
+  /** The organization the session works in (its alias); `role` is the role there. Sent by the API, not by demo mode. */
+  organization?: string;
+  /** Every organization the person may switch to, with the role in each (from the identity provider's claims). */
+  organizations?: OrganizationMembership[];
+}
+
+/** A person's role in one organization. */
+export interface OrganizationMembership {
+  organization: string;
+  role: Role;
 }
 
 export interface EnvironmentState {

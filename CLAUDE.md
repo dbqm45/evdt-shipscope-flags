@@ -42,9 +42,11 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 - Sign-in: `docker compose up -d keycloak` (test provider on `http://localhost:8180`, realm from
   `docker/keycloak/shipscope-realm.json`; users `a.kowalska`/`m.chen`/`j.novak` = admin/editor/viewer, password
   `shipscope`); `.env.example` points the API at it. Or the suite's identity service instead (`dbqm45/di-identity`,
-  realm `suite`, also on port 8180, so do not start both): the settings are in `.env.example`; a person signs in only
-  as a member of `OIDC_ORGANIZATION` with a role of the client `di-release-control` there
-  (`organization.<alias>.resource_access.di-release-control.roles`; else `?login_error=not-member` or `no-role`). Keycloak asks for the username first and the password on a second page.
+  realm `suite`, also on port 8180, so do not start both): the settings are in `.env.example`; a person signs in to
+  every organization where they have a role of the client `di-release-control`
+  (`organization.<alias>.resource_access.di-release-control.roles`; in none: `?login_error=not-member` or `no-role`),
+  starting in `OIDC_ORGANIZATION` (the default organization) when one of them, and switches with
+  `POST /api/session/organization`. Keycloak asks for the username first and the password on a second page.
 - Database: `docker compose up -d db` (PostgreSQL on `127.0.0.1:5432`, plus the test database), then
   `npm run db:deploy` (migrations) and, after `npm run build`, `npm run db:seed` (demo data into an empty database).
 - Install: `npm ci` in the repository root, once for all workspaces (never in `frontend/`).
@@ -64,7 +66,7 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 | Path                                                | What                                                                                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `src/main.ts`, `src/app.module.ts`, `src/app.setup.ts` | Nest bootstrap; global prefix `api`, `helmet`, `trust proxy` (`TRUST_PROXY`); `app.setup.ts` is shared with the e2e tests |
-| `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`, `/suite/apps`), `break-glass.ts` (scrypt hash check), `suite-apps.ts` (the suite's app switcher, below) |
+| `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`, `/session/organization`, `/suite/apps`), `break-glass.ts` (scrypt hash check), `suite-apps.ts` (the suite's app switcher, below) |
 | `src/organization.ts`                               | organizations (`docs/plan-wielodostepnosc.md`): `defaultOrganization()` (`OIDC_ORGANIZATION`, else `default`); the transaction scopes for row-level security: `scoped()` (one organization), `acrossOrganizations()` (read only: a credential's service, retention), `forLoading()` (`db:seed`/`db:import`), `enterOrganization()`; and `UnownedRows`, which gives rows without one (`""`) to the default organization at start-up |
 | `src/health/health.controller.ts`                   | `GET /api/health`: 200 when the database answers, else 503 (Docker healthcheck)              |
 | `src/rate-limit.ts`                                 | rate limits per client address and route (`@nestjs/throttler`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_SDK_PER_MINUTE`); `@SdkRoute()` marks the consumer route; `@StrictLimit()` a fixed limit that applies even when the general one is off (break-glass) |
@@ -93,8 +95,8 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 The menu DI Decision, DI Release and DI Definition have (di-contract 0.38.0, `applications.schema.json`), in the top
 bar for a person signed in through the suite's identity service (`OIDC_ORGANIZATION` set). The callback keeps the ID
 token's `sub` in `Session.subject` (never in `/api/me`); `GET /api/suite/apps` (`AuthController.suiteAppsOf`) gives
-`{ organization, current, apps }`, or `{ apps: null }` without an organization, for break-glass, an older session, a
-non-member or a failure. `src/auth/suite-apps.ts` (`SuiteApps`) asks `<issuer origin>/api/suite/applications` with a
+`{ organization, current, apps }` for the session's organization, or `{ apps: null }` without `OIDC_ORGANIZATION`, for
+break-glass, an older session, a non-member or a failure. `src/auth/suite-apps.ts` (`SuiteApps`) asks `<issuer origin>/api/suite/applications` with a
 client_credentials token of `OIDC_CLIENT_ID` (role `di-identity:applications-reader`, set in di-identity's realm),
 checks the answer against the contract (`CONTRACT_PATTERNS`, compared with the pinned schema in
 `test/fixtures/di-contract-0.38.0/` by `suite-apps.spec.ts`), keeps it 5 minutes (a failure 1 minute), never throws and
@@ -163,11 +165,17 @@ webhook (Admins) and lists the flags notified on their own (`notify`), each link
 - **Every row belongs to one organization** (`docs/plan-wielodostepnosc.md`): `Service`, `Flag`, `FlagServiceBinding`,
   `AuditLogEntry` and the settings tables carry `organization`; keys are unique within it, a binding's composite keys
   keep its flag and service in one. Every `FlagsService` method takes the organization (routes: `@Organization()`,
-  the default organization until the session carries one; the consumer route: the credential's service's) and runs
+  the session's; the consumer route: the credential's service's) and runs
   its queries through `scoped()`/`locked()`, which also name it to PostgreSQL: row-level security with `FORCE`
   (migration `20261224090000_organization_rls`) shows a transaction only its organization's rows, so a query outside
   those helpers finds nothing. Ids outside the default organization end in `~<organization>` (`rowId()`). The shared
   `SDK_TOKEN`, `NOTIFY_WEBHOOK_URL` and break-glass events belong to the default organization only.
+- **The organization comes from the session, never from a request.** At sign-in `membershipsFromClaims()`
+  (`auth-config.ts`) reads the person's organizations and the role in each from the signed ID token (with
+  `OIDC_ORGANIZATION`: each organization's own entry of the claim, aliases only; without it: the default organization
+  and the plain roles claim); the session keeps them (`Session.organization`, `organizations`), and `role` is always
+  the role in the current one. `POST /api/session/organization` moves only among them (else 403). Break-glass and
+  sessions older than organizations work in the default organization.
 - **Every schema change ships with its migration**: edit `prisma/schema.prisma`, run
   `npm run db:migrate -- --name <change>`, commit both; CI fails on a schema without its migration. Keep
   `flag-mapper.ts` in step, so the API keeps returning the shapes in `shared/types.ts`. Never edit an applied

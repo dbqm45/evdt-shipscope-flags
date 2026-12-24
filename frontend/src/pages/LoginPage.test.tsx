@@ -27,7 +27,7 @@ describe("LoginPage", () => {
 
   it("tells a person outside the organization to ask their organization's administrator, not an Admin here", () => {
     render(<LoginPage demo={false} error="not-member" onOpenDemo={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toMatch(/not a member of the organization/);
+    expect(screen.getByRole("alert").textContent).toMatch(/not a member of any organization/);
     expect(loginErrorCode("not-member")).toBe("not-member");
   });
 
