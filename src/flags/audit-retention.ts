@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { acrossOrganizations, enterOrganization, UNOWNED } from "../organization.js";
 import { newAuditId } from "./flags.service.js";
 
 // Audit log retention (PRD Open Question 1, decided: keep two years, delete older entries). Once a day the API
@@ -47,13 +48,16 @@ export class AuditRetention implements OnApplicationBootstrap, OnModuleDestroy {
   async prune(now = new Date(), days = auditRetentionDays()): Promise<number | null> {
     if (days === 0) return 0;
     const cutoff = new Date(now.getTime() - days * DAY_MS);
-    return this.prisma.$transaction(async (tx) => {
+    // One transaction, so the lock covers the whole run: it finds the organizations with old entries across all of
+    // them, then enters each to delete them; each organization's log notes its own removal.
+    return acrossOrganizations(this.prisma, async (tx) => {
       const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(${PRUNE_LOCK}) AS locked`;
       if (!locked) return null;
-      // Each organization's log notes its own removal.
       const groups = await tx.auditLogEntry.groupBy({ by: ["organization"], where: { timestamp: { lt: cutoff } }, _count: { _all: true } });
       let count = 0;
-      for (const { organization } of groups) {
+      // Entries without an organization wait until the API gives them one at start-up.
+      for (const { organization } of groups.filter((group) => group.organization !== UNOWNED)) {
+        await enterOrganization(tx, organization);
         const removed = (await tx.auditLogEntry.deleteMany({ where: { organization, timestamp: { lt: cutoff } } })).count;
         count += removed;
         await tx.auditLogEntry.create({

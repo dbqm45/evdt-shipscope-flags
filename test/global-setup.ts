@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { PrismaClient } from "../src/generated/prisma/client.js";
+import { prismaOptions } from "../src/prisma/prisma.service.js";
+import { APP_ROLE } from "./app-role.js";
 
-/** Brings the test database up to the current migrations once per run (fast when it already is). */
-export default function setup(): void {
+/** Brings the test database up to the current migrations once per run (fast when it already is), then lets the app's role use it. */
+export default async function setup(): Promise<void> {
   try {
     process.loadEnvFile(".env");
   } catch {
@@ -26,5 +29,23 @@ export default function setup(): void {
     const failure = new Error(message);
     failure.stack = message;
     throw failure;
+  }
+  await grantAppRole(url);
+}
+
+/** Creates the app's role (no superuser, no BYPASSRLS) when missing and lets it read and write every table. */
+async function grantAppRole(url: string): Promise<void> {
+  const prisma = new PrismaClient(prismaOptions(url));
+  try {
+    await prisma.$executeRawUnsafe(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN
+        CREATE ROLE ${APP_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '${APP_ROLE}';
+      END IF;
+    END $$`);
+    await prisma.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO ${APP_ROLE}`);
+    await prisma.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${APP_ROLE}`);
+    await prisma.$executeRawUnsafe(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${APP_ROLE}`);
+  } finally {
+    await prisma.$disconnect();
   }
 }

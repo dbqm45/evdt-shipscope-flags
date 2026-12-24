@@ -65,7 +65,7 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `src/main.ts`, `src/app.module.ts`, `src/app.setup.ts` | Nest bootstrap; global prefix `api`, `helmet`, `trust proxy` (`TRUST_PROXY`); `app.setup.ts` is shared with the e2e tests |
 | `src/auth/`                                         | sign-in: `auth-config.ts` (settings, roles from claims), `oidc.ts` (openid-client), `sessions.ts` (sessions, cookies), `auth.guard.ts` (global guard, `@Public()`, `@RequireRole()`, `@Actor()`), `auth.controller.ts` (`/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/options`, `/auth/break-glass`, `/me`, `/suite/apps`), `break-glass.ts` (scrypt hash check), `suite-apps.ts` (the suite's app switcher, below) |
-| `src/organization.ts`                               | organizations (`docs/plan-wielodostepnosc.md`): `defaultOrganization()` (`OIDC_ORGANIZATION`, else `default`), and `UnownedRows`, which gives rows without one (`""`: older data, `db:seed`, `db:import`) to it at start-up |
+| `src/organization.ts`                               | organizations (`docs/plan-wielodostepnosc.md`): `defaultOrganization()` (`OIDC_ORGANIZATION`, else `default`); the transaction scopes for row-level security: `scoped()` (one organization), `acrossOrganizations()` (read only: a credential's service, retention), `forLoading()` (`db:seed`/`db:import`), `enterOrganization()`; and `UnownedRows`, which gives rows without one (`""`) to the default organization at start-up |
 | `src/health/health.controller.ts`                   | `GET /api/health`: 200 when the database answers, else 503 (Docker healthcheck)              |
 | `src/rate-limit.ts`                                 | rate limits per client address and route (`@nestjs/throttler`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_SDK_PER_MINUTE`); `@SdkRoute()` marks the consumer route; `@StrictLimit()` a fixed limit that applies even when the general one is off (break-glass) |
 | `src/flags/*.controller.ts`                        | routes: `flags` (create/update/retire, `/:key/environments/:env`, `/:key/services/:id`), `services` (register, `/:id/credential`), `audit-log` (pages with a `before` cursor and filters), `settings` (`/settings/notifications`, `/settings/rules`), `sdk` (the consumer route `GET /v1/sdk/flags`, also at `/sdk/flags`) |
@@ -162,13 +162,18 @@ webhook (Admins) and lists the flags notified on their own (`notify`), each link
   `toService` exposes neither. A rotation keeps the previous credential for `CREDENTIAL_GRACE_MS` (24 h).
 - **Every row belongs to one organization** (`docs/plan-wielodostepnosc.md`): `Service`, `Flag`, `FlagServiceBinding`,
   `AuditLogEntry` and the settings tables carry `organization`; keys are unique within it, a binding's composite keys
-  keep its flag and service in one, and every query of `FlagsService` names it (for now the default organization).
+  keep its flag and service in one. Every `FlagsService` method takes the organization (routes: `@Organization()`,
+  the default organization until the session carries one; the consumer route: the credential's service's) and runs
+  its queries through `scoped()`/`locked()`, which also name it to PostgreSQL: row-level security with `FORCE`
+  (migration `20261224090000_organization_rls`) shows a transaction only its organization's rows, so a query outside
+  those helpers finds nothing. Ids outside the default organization end in `~<organization>` (`rowId()`). The shared
+  `SDK_TOKEN`, `NOTIFY_WEBHOOK_URL` and break-glass events belong to the default organization only.
 - **Every schema change ships with its migration**: edit `prisma/schema.prisma`, run
   `npm run db:migrate -- --name <change>`, commit both; CI fails on a schema without its migration. Keep
   `flag-mapper.ts` in step, so the API keeps returning the shapes in `shared/types.ts`. Never edit an applied
   migration.
-- **Flag state changes go through `FlagsService.setEnvironment`**: it takes a transaction-scoped advisory lock, so
-  the rules (which read all flags) never see a half-applied concurrent change.
+- **Flag state changes go through `FlagsService.setEnvironment`**: it takes a transaction-scoped advisory lock per
+  organization, so the rules (which read all of its flags) never see a half-applied concurrent change.
 - **The server never fetches a user-supplied URL without `checkWebhookUrl`** (`webhook.ts`), right before the request
   and with `redirect: "manual"`; DNS can change between saving and sending. The stored webhook URL is a secret:
   responses carry `maskWebhookUrl(...)` only.
@@ -202,6 +207,9 @@ first, which also type-checks the tests). `npm run format` fixes formatting; `.e
   `node:test` + `node:assert/strict`.
 - Database tests use only `TEST_DATABASE_URL` (never `DATABASE_URL`: they truncate every table). `test/global-setup.ts`
   applies the migrations to it; `test/db.ts` gives `testPrisma()` and `resetDatabase()`. Test files run one at a time.
+  `testPrisma()` connects as that URL's user (a superuser: fixtures, past row-level security); the app under test and
+  `appPrisma()` connect as `shipscope_flags_app` (`test/app-role.ts`, created by the global setup, no superuser), so
+  the policies apply to them as on the server.
   E2e tests sign in with `signIn(prisma, role)` and call the API through `as(app, cookie)` (`test/auth.ts`);
   `test/auth.e2e-spec.ts` runs the real sign-in against a fake provider in the test process.
 - Frontend tests use Vitest (jsdom, React Testing Library) with explicit imports from `vitest`, next to the code as

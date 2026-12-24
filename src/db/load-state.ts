@@ -11,7 +11,7 @@ import { toDbReadMode } from "../flags/flag-mapper.js";
 import { auditLog as seedAudit, flags as seedFlags, services as seedServices } from "@shipscope/shared/seed";
 import { ENVIRONMENTS, type AuditLogEntry, type Environment, type Flag, type NotificationSettings, type Service } from "@shipscope/shared/types";
 import { prismaOptions } from "../prisma/prisma.service.js";
-import { defaultOrganization, UNOWNED } from "../organization.js";
+import { defaultOrganization, forLoading, UNOWNED } from "../organization.js";
 
 export interface State {
   flags: Flag[];
@@ -28,7 +28,7 @@ export const seedState = (): State => ({ flags: seedFlags, services: seedService
  * start-up: the migrate container that seeds does not know which organization that is.
  */
 export async function loadState(prisma: PrismaClient, state: State, organization = defaultOrganization()): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return forLoading(prisma, organization, async (tx) => {
     if ((await tx.flag.count()) + (await tx.service.count()) > 0) return false;
 
     // Sequence columns keep the order of the arrays: services ascending, flags and audit entries newest first.
