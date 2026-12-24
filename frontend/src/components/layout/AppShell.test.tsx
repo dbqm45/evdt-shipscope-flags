@@ -117,4 +117,31 @@ describe("the suite's shell", () => {
     expect(initialsOf("m.chen")).toBe("MC");
     expect(initialsOf("")).toBe("?");
   });
+
+  it("SHELL-ORG-01: a person signed in to several organizations sees the current one in the crumbs, beside their role, and the switcher", () => {
+    renderAt("/", {
+      user: {
+        ...ADA,
+        organization: "acme",
+        organizations: [
+          { organization: "acme", role: "admin" },
+          { organization: "di", role: "viewer" },
+        ],
+      },
+      role: "admin",
+      switchOrganization: vi.fn(),
+    });
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("acme/DI Release Control/Flags");
+    expect(screen.getByText("Admin · acme")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Organization" })).toBeTruthy();
+  });
+
+  it("SHELL-ORG-02: with one organization the crumbs name it and there is no switcher; demo mode names none", () => {
+    renderAt("/", { user: { ...ADA, organization: "di", organizations: [{ organization: "di", role: "admin" }] }, role: "admin" });
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("di/DI Release Control/Flags");
+    expect(screen.queryByRole("combobox", { name: "Organization" })).toBeNull();
+    cleanup();
+    renderAt("/", {});
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("DI Release Control/Flags");
+  });
 });

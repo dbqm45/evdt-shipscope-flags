@@ -45,8 +45,8 @@ Three npm workspaces, one version and one `package-lock.json` (`npm ci` in the r
   realm `suite`, also on port 8180, so do not start both): the settings are in `.env.example`; a person signs in to
   every organization where they have a role of the client `di-release-control`
   (`organization.<alias>.resource_access.di-release-control.roles`; in none: `?login_error=not-member` or `no-role`),
-  starting in `OIDC_ORGANIZATION` (the default organization) when one of them, and switches with
-  `POST /api/session/organization`. Keycloak asks for the username first and the password on a second page.
+  starting in `OIDC_ORGANIZATION` (the default organization) when one of them, and switches in the top bar
+  (`POST /api/session/organization`). Keycloak asks for the username first and the password on a second page.
 - Database: `docker compose up -d db` (PostgreSQL on `127.0.0.1:5432`, plus the test database), then
   `npm run db:deploy` (migrations) and, after `npm run build`, `npm run db:seed` (demo data into an empty database).
 - Install: `npm ci` in the repository root, once for all workspaces (never in `frontend/`).
@@ -118,13 +118,17 @@ colour is a class of those (`bg-card`, `text-muted`, `border-problem-line`), nev
 button is `bg-ink text-card`. `frontend/src/lib/look.test.ts` checks it (no hex in `index.css`, every theme colour a
 token, none of the old `ink-*`/`mist-*`/`signal-*`/`accent` names, no theme switch).
 
-The shell (F2) is the suite's `dis-shell`: `frontend/src/components/layout/AppShell.tsx` draws the sidebar (the
-mark, the pages of `NAV_ITEMS` in `layout/nav.ts` as `dis-snav`, the Flags count of flags to review, the signed-in
-person with Sign out) and the top bar (crumbs, the demo role picker, the app switcher); the tab title is
-"DI Release Control — <page>". States are `StatusPill` (`components/common/StatusPill.tsx`: `dis-pill` with the
-suite's state icon, shapes in `suiteIconShapes.ts`, compared with `design/icons/` by `StatusPill.test.tsx`) and kinds
-are `Tag`; buttons and fields are `dis-btn`/`dis-input`, tabs and toggle groups `dis-tab`. The mono font
-(`text-shell`) is only for identifiers: flag and service keys, tags, tokens.
+The shell (F2) is the suite's `dis-shell`: `frontend/src/components/layout/AppShell.tsx` draws the sidebar (the mark,
+the pages of `NAV_ITEMS` in `layout/nav.ts` as `dis-snav`, the Flags count of flags to review, the signed-in person with
+Sign out, their role and organization) and the top bar (crumbs from the session's organization, the demo role picker,
+`OrganizationSwitcher` and the app switcher); the tab title is "DI Release Control — <page>". The organization switcher
+shows only with two or more organizations (`lib/organizations.ts` `organizationOptions()`, never in demo mode or for
+break-glass); the store's `switchOrganization()` calls `POST /api/session/organization` and hands the new user to
+`App.tsx`, which keys `StoreProvider` by organization, so data, role and app switcher load again there. States are
+`StatusPill` (`components/common/StatusPill.tsx`: `dis-pill` with the suite's state icon, shapes in
+`suiteIconShapes.ts`, compared with `design/icons/` by `StatusPill.test.tsx`) and kinds are `Tag`; buttons and fields
+are `dis-btn`/`dis-input`, tabs and toggle groups `dis-tab`. The mono font (`text-shell`) is only for identifiers: flag
+and service keys, tags, tokens.
 
 The Flags screen (F3) follows the canvas: the round New flag button, the counts (`lib/flagsOverview.ts`
 `flagsSummary()`), quick filters (service, Release, Feature, To clean up), one `AttentionBanner` (the attention

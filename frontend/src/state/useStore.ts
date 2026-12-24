@@ -40,6 +40,11 @@ export interface StoreValue extends StoreActions {
   role: Role;
   /** Demo mode only: with a signed-in user the role comes from the identity provider. */
   setRole: (role: Role) => void;
+  /**
+   * Moves the signed-in person's session to another of their organizations (any role may); on success the dashboard
+   * starts again there, with their role in it. Refused in demo mode.
+   */
+  switchOrganization: (organization: string) => Promise<ToggleResult>;
   /** The signed-in user; null in demo mode. */
   user: SignedInUser | null;
   /** Who the dashboard names as the author of a change (the signed-in user, or the demo user of the role). */

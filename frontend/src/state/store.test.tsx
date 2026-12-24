@@ -22,6 +22,7 @@ vi.mock("../api/client", async (importOriginal) => {
       registerService: vi.fn(),
       rotateCredential: vi.fn(),
       saveRuleSettings: vi.fn(),
+      switchOrganization: vi.fn(),
     },
   };
 });
@@ -314,5 +315,66 @@ describe("store: rule settings", () => {
     expect(outcome).toEqual({ ok: true });
     expect(api.saveRuleSettings).toHaveBeenCalledWith({ staleThresholdDays: 14 });
     expect(result.current.staleThresholdDays).toBe(14);
+  });
+});
+
+describe("switching organization", () => {
+  const ANNA = {
+    username: "a.kowalska",
+    name: "Anna Kowalska",
+    role: "admin" as const,
+    organization: "di",
+    organizations: [
+      { organization: "acme", role: "viewer" as const },
+      { organization: "di", role: "admin" as const },
+    ],
+  };
+
+  function renderSignedIn(onUserChange = vi.fn()) {
+    const hook = renderHook(() => useStore(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <StoreProvider user={ANNA} onUserChange={onUserChange}>
+          {children}
+        </StoreProvider>
+      ),
+    });
+    return { ...hook, onUserChange };
+  }
+
+  it("ORG-UI-07: asks the API and hands who the person is in the new organization to the caller", async () => {
+    const there = { ...ANNA, organization: "acme", role: "viewer" as const };
+    vi.mocked(api.switchOrganization).mockResolvedValue(there);
+    const { result, onUserChange } = renderSignedIn();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let outcome: { ok: boolean } | undefined;
+    await act(async () => {
+      outcome = await result.current.switchOrganization("acme");
+    });
+    expect(api.switchOrganization).toHaveBeenCalledWith("acme");
+    expect(outcome).toEqual({ ok: true });
+    expect(onUserChange).toHaveBeenCalledWith(there);
+  });
+
+  it("ORG-UI-08: a refusal is returned with the server's reason and changes nothing", async () => {
+    vi.mocked(api.switchOrganization).mockRejectedValue(new ApiError("You are not a member of that organization.", 403));
+    const { result, onUserChange } = renderSignedIn();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let outcome: { ok: boolean; reason?: string } | undefined;
+    await act(async () => {
+      outcome = await result.current.switchOrganization("globex");
+    });
+    expect(outcome).toEqual({ ok: false, reason: "You are not a member of that organization." });
+    expect(onUserChange).not.toHaveBeenCalled();
+    expect(result.current.role).toBe("admin");
+  });
+
+  it("ORG-UI-09: demo mode has nothing to switch and never calls the API", async () => {
+    const { result } = await renderStore();
+    let outcome: { ok: boolean } | undefined;
+    await act(async () => {
+      outcome = await result.current.switchOrganization("acme");
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(api.switchOrganization).not.toHaveBeenCalled();
   });
 });

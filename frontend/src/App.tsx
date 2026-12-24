@@ -82,8 +82,9 @@ export default function App() {
     );
   };
 
+  // Keyed by organization: after a switch the store, its data and the app switcher start again in the new one.
   return (
-    <StoreProvider user={user}>
+    <StoreProvider key={user?.organization ?? ""} user={user} onUserChange={(next) => setSession({ state: "signed-in", user: next })}>
       <BrowserRouter>
         <AppRoutes onLogout={logout} />
       </BrowserRouter>
