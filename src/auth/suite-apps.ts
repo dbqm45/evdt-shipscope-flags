@@ -1,8 +1,8 @@
-import type { AuthConfig } from "./auth-config.js";
+import { ORGANIZATION_ALIAS, type AuthConfig } from "./auth-config.js";
 
 /**
  * The suite's app switcher (di-contract 0.38.0, `applications.schema.json`): the applications of one person in
- * OIDC_ORGANIZATION, from the suite's identity service, `GET <issuer origin>/api/suite/applications?organization=<alias>
+ * one organization (the session's), from the suite's identity service, `GET <issuer origin>/api/suite/applications?organization=<alias>
  * &sub=<person>`, with this app's own service token (client credentials of OIDC_CLIENT_ID/OIDC_CLIENT_SECRET; the role
  * di-identity:applications-reader comes from di-identity's realm). The identity API shares the issuer's host, so no
  * address comes from a request. A list is kept 5 minutes, a failure 1 minute; a failure is logged with its reason
@@ -38,7 +38,7 @@ const DISCOVERY_MS = 60 * 60_000;
 const TOKEN_MARGIN_MS = 30_000;
 const MAX_PEOPLE = 500;
 const SUB = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const ORGANIZATION = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const ORGANIZATION = ORGANIZATION_ALIAS;
 const APP_ID = /^[a-z][a-z0-9-]{1,40}$/;
 const GENERATED_AT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/;
 const APP_URL = /^(https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:[0-9]{1,5})?)(\/[A-Za-z0-9._~/-]*)?$/;
@@ -94,11 +94,14 @@ export class SuiteApps {
     this.applicationsUrl = config.organization && transportOk ? `${issuer.origin}/api/suite/applications` : null;
   }
 
-  /** The person's list in OIDC_ORGANIZATION, or null (no organization set, not a member, a bad sub, or a failure). Never throws. */
-  async forPerson(sub: string): Promise<SuiteAppsList | null> {
-    const organization = this.config.organization;
+  /**
+   * The person's list in one organization (the session's; by default OIDC_ORGANIZATION), or null (no OIDC_ORGANIZATION
+   * set, not a member, a bad sub or alias, or a failure). Never throws.
+   */
+  async forPerson(sub: string, organization = this.config.organization): Promise<SuiteAppsList | null> {
     if (!this.applicationsUrl || !organization || !ORGANIZATION.test(organization) || !SUB.test(sub)) return null;
-    const hit = this.cache.get(sub);
+    const key = `${organization} ${sub}`;
+    const hit = this.cache.get(key);
     if (hit && this.now() < hit.until) return hit.value;
     let value: SuiteAppsList | null = null;
     let ttl = SUITE_APPS_CACHE_MS;
@@ -109,7 +112,7 @@ export class SuiteApps {
       this.log(err instanceof SuiteAppsError ? err.message : `${(err as Error)?.name ?? "error"}: the identity service is not reachable`);
     }
     if (this.cache.size >= MAX_PEOPLE) this.cache.delete(this.cache.keys().next().value!);
-    this.cache.set(sub, { value, until: this.now() + ttl });
+    this.cache.set(key, { value, until: this.now() + ttl });
     return value;
   }
 

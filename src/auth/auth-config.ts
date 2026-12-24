@@ -1,6 +1,13 @@
-import type { Role, SignedInUser } from "@shipscope/shared/types";
+import type { OrganizationMembership, Role, SignedInUser } from "@shipscope/shared/types";
+import { NO_SUITE_ORGANIZATION } from "../organization.js";
 
-export type { SignedInUser };
+export type { OrganizationMembership, SignedInUser };
+
+/** The signed-in person of a session: `role` is the role in `organization`, one of `organizations`. */
+export type SessionUser = SignedInUser & { organization: string; organizations: OrganizationMembership[] };
+
+/** An organization alias as the suite's contract writes it (applications.schema.json); anything else is not one. */
+export const ORGANIZATION_ALIAS = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 // Sign-in to the dashboard and the management API through any OpenID Connect provider (Keycloak, Entra ID, Okta,
 // Google, …): authorization code flow with PKCE, run by the API, which then keeps a server-side session. The browser
@@ -26,15 +33,15 @@ export interface AuthConfig {
   /** When not empty, only users with one of these (or an editor or admin role) may sign in; else everyone the provider lets through is a viewer. */
   viewerRoles: string[];
   /**
-   * When set, only members of this organization may sign in: for a provider shared by several organizations, such as
-   * the Delivery Intelligence Suite identity service (Keycloak Organizations), where a role alone does not say which
-   * organization's flags the user may see.
+   * When set, the provider is shared by several organizations, such as the Delivery Intelligence Suite identity service
+   * (Keycloak Organizations): a person works in each organization the organization claim gives them a role in, and this
+   * one is the default organization (src/organization.ts), the one a member of it starts in.
    */
   organization?: string;
   /**
    * Claim with the user's organizations (a dotted path; default "organization", as the suite identity service names it):
    * a list of aliases, or an object keyed by alias whose entries carry the roles in that organization. With an
-   * organization set, roles come only from that organization's entry (see rolesFromClaims).
+   * organization set, roles come only from each organization's own entry (see rolesIn).
    */
   organizationClaim: string;
   sessionTtlMs: number;
@@ -86,6 +93,8 @@ export function authConfig(env = process.env): AuthConfig {
   if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30)
     throw new Error(`SESSION_TTL_HOURS must be a number of hours between 0 and 720, not "${env.SESSION_TTL_HOURS}".`);
   const organization = env.OIDC_ORGANIZATION?.trim() || undefined;
+  if (organization && !ORGANIZATION_ALIAS.test(organization))
+    throw new Error(`OIDC_ORGANIZATION must be an organization alias (lower-case letters, digits and hyphens), not "${organization}".`);
   const scopes = env.OIDC_SCOPES?.trim() || "openid profile email";
   return {
     appUrl,
@@ -128,18 +137,17 @@ function organizationAliases(claims: Record<string, unknown>, path: string): str
 }
 
 /**
- * The user's roles. With an organization set (the suite identity service), only the roles of that organization: the
- * roles claim path (e.g. resource_access.di-release-control.roles) read inside organization[<alias>] of the claim as an
- * object keyed by alias; the plain roles claim is never read then, and a claim that is a list of aliases gives no roles.
- * Never the roles of another organization. Without an organization (a generic provider), the plain roles claim.
+ * The user's roles in one organization of the claim: the roles claim path (e.g. resource_access.di-release-control.roles)
+ * read inside organization[<alias>] of the claim as an object keyed by alias. A claim that is a list of aliases gives no
+ * roles; the plain roles claim is never read. Never the roles of another organization.
  */
-function rolesFromClaims(
+function rolesIn(
   claims: Record<string, unknown>,
-  config: Pick<AuthConfig, "rolesClaim"> & Partial<Pick<AuthConfig, "organization" | "organizationClaim">>,
+  organization: string,
+  config: Pick<AuthConfig, "rolesClaim"> & Partial<Pick<AuthConfig, "organizationClaim">>,
 ): string[] {
-  if (!config.organization) return claimValues(claims, config.rolesClaim);
   const organizations = claimAt(claims, config.organizationClaim ?? "organization");
-  const entry = isRecord(organizations) && Object.hasOwn(organizations, config.organization) ? organizations[config.organization] : undefined;
+  const entry = isRecord(organizations) && Object.hasOwn(organizations, organization) ? organizations[organization] : undefined;
   const value = isRecord(entry) ? claimAt(entry, config.rolesClaim) : undefined;
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
@@ -158,41 +166,71 @@ export function authWarnings(config: AuthConfig): string[] {
   ];
 }
 
-/**
- * The user's role from the provider's claims, or null when OIDC_VIEWER_ROLES is set and the user has none of the roles,
- * or when OIDC_ORGANIZATION is set and the user is not a member of it.
- */
-export function roleFromClaims(
-  claims: Record<string, unknown>,
-  config: Pick<AuthConfig, "rolesClaim" | "adminRoles" | "editorRoles" | "viewerRoles"> & Partial<Pick<AuthConfig, "organization" | "organizationClaim">>,
-): Role | null {
-  if (config.organization && !organizationAliases(claims, config.organizationClaim ?? "organization").includes(config.organization)) return null;
-  const roles = new Set(rolesFromClaims(claims, config));
+type ClaimsConfig = Pick<AuthConfig, "rolesClaim" | "adminRoles" | "editorRoles" | "viewerRoles"> &
+  Partial<Pick<AuthConfig, "organization" | "organizationClaim">>;
+
+/** The role the provider's role names give, or null when OIDC_VIEWER_ROLES is set and none of them is listed. */
+function roleOf(names: string[], config: ClaimsConfig): Role | null {
+  const roles = new Set(names);
   if (config.adminRoles.some((r) => roles.has(r))) return "admin";
   if (config.editorRoles.some((r) => roles.has(r))) return "editor";
   if (config.viewerRoles.length === 0 || config.viewerRoles.some((r) => roles.has(r))) return "viewer";
   return null;
 }
 
-/** Why the provider's claims do not let a user in: not a member of OIDC_ORGANIZATION, or none of the roles. */
+/** The organizations the claim names, as valid aliases only, sorted. */
+function organizationsOf(claims: Record<string, unknown>, config: ClaimsConfig): string[] {
+  return [...new Set(organizationAliases(claims, config.organizationClaim ?? "organization"))].filter((alias) => ORGANIZATION_ALIAS.test(alias)).sort();
+}
+
+/**
+ * The organizations the user may work in, with the role in each, sorted by alias. With an organization set (a provider
+ * shared by organizations), every organization of the claim in which the user has a role, read from that organization's
+ * own entry only. Without one (a generic provider), the default organization with the role of the plain roles claim.
+ */
+export function membershipsFromClaims(claims: Record<string, unknown>, config: ClaimsConfig): OrganizationMembership[] {
+  if (!config.organization) {
+    const role = roleOf(claimValues(claims, config.rolesClaim), config);
+    return role ? [{ organization: NO_SUITE_ORGANIZATION, role }] : [];
+  }
+  return organizationsOf(claims, config).flatMap((organization) => {
+    const role = roleOf(rolesIn(claims, organization, config), config);
+    return role ? [{ organization, role }] : [];
+  });
+}
+
+/** The user's role in one organization (by default the configured one), or null without one there (see membershipsFromClaims). */
+export function roleFromClaims(
+  claims: Record<string, unknown>,
+  config: ClaimsConfig,
+  organization = config.organization ?? NO_SUITE_ORGANIZATION,
+): Role | null {
+  return membershipsFromClaims(claims, config).find((m) => m.organization === organization)?.role ?? null;
+}
+
+/** Why the provider's claims do not let a user in: a member of no organization, or with a role in none. */
 export type SignInRefusal = "not-member" | "no-role";
 
-/** Why the claims keep the user out, or null when they let the user in (see roleFromClaims). */
-export function refusalFromClaims(claims: Record<string, unknown>, config: Parameters<typeof roleFromClaims>[1]): SignInRefusal | null {
-  if (config.organization && !organizationAliases(claims, config.organizationClaim ?? "organization").includes(config.organization)) return "not-member";
-  return roleFromClaims(claims, config) ? null : "no-role";
+/** Why the claims keep the user out, or null when they let the user in (see membershipsFromClaims). */
+export function refusalFromClaims(claims: Record<string, unknown>, config: ClaimsConfig): SignInRefusal | null {
+  if (config.organization && organizationsOf(claims, config).length === 0) return "not-member";
+  return membershipsFromClaims(claims, config).length ? null : "no-role";
 }
 
 /** Names the audit log uses for the system itself; a user who has one is named by email or subject instead. */
 const RESERVED_USERNAMES = new Set(["break-glass", "shipscope", "api"]);
 
-/** Who the claims describe; null when the user may not sign in (see roleFromClaims). */
-export function userFromClaims(claims: Record<string, unknown>, config: Parameters<typeof roleFromClaims>[1]): SignedInUser | null {
-  const role = roleFromClaims(claims, config);
-  if (!role) return null;
+/**
+ * Who the claims describe, in the organization the session starts in: the configured (default) organization when the
+ * user has a role there, else the first of theirs. Null when the user may not sign in (see membershipsFromClaims).
+ */
+export function userFromClaims(claims: Record<string, unknown>, config: ClaimsConfig): SessionUser | null {
+  const organizations = membershipsFromClaims(claims, config);
+  const start = organizations.find((m) => m.organization === config.organization) ?? organizations[0];
+  if (!start) return null;
   const str = (key: string) => (typeof claims[key] === "string" && (claims[key] as string).trim() ? (claims[key] as string).trim() : undefined);
   const email = str("email");
   const preferred = str("preferred_username");
   const username = [preferred, email, String(claims.sub)].find((name) => name && !RESERVED_USERNAMES.has(name.toLowerCase()))!;
-  return { username, name: str("name") ?? username, email, role };
+  return { username, name: str("name") ?? username, email, role: start.role, organization: start.organization, organizations };
 }

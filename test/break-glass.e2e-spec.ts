@@ -58,7 +58,15 @@ describe("break-glass sign-in (e2e)", () => {
 
   it("starts a one-hour Admin session, announced on the webhook even with notifications off, and logged", async () => {
     const res = await attempt({ password: PASSWORD, reason }, "198.51.100.1").expect(200);
-    expect(res.body).toEqual({ username: "break-glass", name: "Break-glass admin", role: "admin", breakGlass: true });
+    // Only in the default organization (decision 5 of docs/plan-wielodostepnosc.md).
+    expect(res.body).toEqual({
+      username: "break-glass",
+      name: "Break-glass admin",
+      role: "admin",
+      breakGlass: true,
+      organization: "default",
+      organizations: [{ organization: "default", role: "admin" }],
+    });
     const cookie = (res.headers["set-cookie"] as unknown as string[]).find((c) => c.startsWith("ssf_session="))!;
     expect(cookie).toMatch(/Max-Age=3600; HttpOnly; SameSite=Lax/);
 

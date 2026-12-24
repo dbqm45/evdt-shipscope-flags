@@ -164,20 +164,24 @@ enum UserRole {
 /// A dashboard user signed in through OIDC (src/auth). The browser holds a random token in an HttpOnly cookie; only
 /// its SHA-256 is stored, as the id. The role is taken from the identity provider at sign-in.
 model Session {
-  id         String   @id
+  id            String   @id
   /// Who the audit log names: preferred_username, else email, else the subject.
-  username   String
-  name       String
-  email      String?
-  role       UserRole
+  username      String
+  name          String
+  email         String?
+  role          UserRole
   /// The ID token, sent back to the identity provider on sign-out (id_token_hint).
-  idToken    String?
+  idToken       String?
   /// The provider's subject (the ID token's sub), for the suite's app switcher; null for break-glass and older sessions.
-  subject    String?
+  subject       String?
   /// Started with the break-glass password (src/auth/break-glass.ts), not through the identity provider.
-  breakGlass Boolean  @default(false)
-  createdAt  DateTime @db.Timestamptz(3)
-  expiresAt  DateTime @db.Timestamptz(3)
+  breakGlass    Boolean  @default(false)
+  /// The organization the session works in (its alias; `role` is the role there); null for sessions older than organizations.
+  organization  String?
+  /// Every organization the person may switch to, with the role in each: [{ "organization": alias, "role": role }].
+  organizations Json?
+  createdAt     DateTime @db.Timestamptz(3)
+  expiresAt     DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
 }

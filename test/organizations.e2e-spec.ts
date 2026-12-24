@@ -9,9 +9,10 @@ import type { PrismaClient } from "./../src/generated/prisma/client.js";
 import { as, signIn } from "./auth.js";
 import { resetDatabase, testPrisma } from "./db.js";
 
-// Isolation between organizations (docs/plan-wielodostepnosc.md, step 2). The API under test runs as a role under
-// row-level security (test/app-role.ts). Its signed-in people work in the default organization; another organization,
-// "globex", has the same flag and service keys, a webhook, settings and audit entries, and none of it may show.
+// Isolation between organizations (docs/plan-wielodostepnosc.md, steps 2 and 3). The API under test runs as a role
+// under row-level security (test/app-role.ts). People signed in to the default organization see only its rows;
+// another organization, "globex", has the same flag and service keys, a webhook, settings and audit entries, and none
+// of it may show. A person in both works in one at a time, with their role there.
 describe("organizations (e2e)", () => {
   let app: INestApplication<App>;
   let prisma: PrismaClient;
@@ -88,5 +89,50 @@ describe("organizations (e2e)", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("ORG-E2E-04: a person in two organizations works in one at a time, with the role they have there", async () => {
+    const organizations = [
+      { organization: "default", role: "viewer" as const },
+      { organization: "globex", role: "admin" as const },
+    ];
+    const person = as(app, await signIn(prisma, "viewer", "o.nowak", { organization: "default", organizations }));
+    expect((await person.get("/api/me").expect(200)).body).toMatchObject({ role: "viewer", organization: "default", organizations });
+    const keys = async () => ((await person.get("/api/flags").expect(200)).body as Array<{ key: string }>).map((f) => f.key);
+    expect(await keys()).toEqual(["new-checkout"]);
+    // A viewer here: no change.
+    await person.patch("/api/flags/new-checkout/environments/test").send({ enabled: true }).expect(403);
+
+    await person.post("/api/session/organization").send({ organization: "globex" }).expect(200);
+    expect(await keys()).toEqual(["globex-only", "new-checkout"]);
+    expect((await person.get("/api/settings/rules").expect(200)).body).toEqual({ staleThresholdDays: 7 });
+    // An admin in globex: the change lands in globex, under the person's name.
+    await person.patch("/api/flags/globex-only/environments/test").send({ enabled: true }).expect(200);
+    const changed = await prisma.flag.findUniqueOrThrow({ where: { id: "flag-globex-only~globex" }, include: { environments: true } });
+    expect(changed.environments.find((e) => e.environment === "test")?.enabled).toBe(true);
+    const audit = (await person.get("/api/audit-log?flagKey=globex-only").expect(200)).body as { entries: Array<{ actor: string }> };
+    expect(audit.entries[0]?.actor).toBe("o.nowak");
+
+    await person.post("/api/session/organization").send({ organization: "default" }).expect(200);
+    expect(await keys()).toEqual(["new-checkout"]);
+    await person.patch("/api/flags/new-checkout/environments/test").send({ enabled: true }).expect(403);
+  });
+
+  it("ORG-E2E-05: a switch only to one of the person's own organizations, with the CSRF header and a plain body", async () => {
+    const person = as(app, await signIn(prisma, "admin", "d.only", { organization: "default", organizations: [{ organization: "default", role: "admin" }] }));
+    await person.post("/api/session/organization").send({ organization: "globex" }).expect(403);
+    await person.post("/api/session/organization").send({ organization: "globex", role: "admin" }).expect(400);
+    await person.post("/api/session/organization").send({}).expect(400);
+    const cookie = await signIn(prisma, "admin", "d.csrf", { organization: "default", organizations: [{ organization: "default", role: "admin" }] });
+    await request(app.getHttpServer()).post("/api/session/organization").set("Cookie", cookie).send({ organization: "default" }).expect(403);
+    // A session older than organizations works in the default one and cannot leave it.
+    const older = as(app, await signIn(prisma, "editor", "d.older"));
+    expect((await older.get("/api/me").expect(200)).body).toMatchObject({
+      role: "editor",
+      organization: "default",
+      organizations: [{ organization: "default", role: "editor" }],
+    });
+    await older.post("/api/session/organization").send({ organization: "globex" }).expect(403);
+    expect(((await older.get("/api/flags").expect(200)).body as Array<{ key: string }>).map((f) => f.key)).toEqual(["new-checkout"]);
   });
 });

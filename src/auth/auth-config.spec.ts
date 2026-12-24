@@ -1,4 +1,4 @@
-import { authConfig, authWarnings, withOrganizationScope, refusalFromClaims, roleFromClaims, userFromClaims } from "./auth-config.js";
+import { authConfig, authWarnings, membershipsFromClaims, withOrganizationScope, refusalFromClaims, roleFromClaims, userFromClaims } from "./auth-config.js";
 import { cookie, cookieNames, readCookie } from "./sessions.js";
 
 const env = {
@@ -32,6 +32,7 @@ describe("authConfig", () => {
     expect(() => authConfig({ ...env, OIDC_ISSUER: "http://localhost:8180/realms/shipscope" })).toThrow(/OIDC_ALLOW_HTTP/);
     expect(authConfig({ ...env, OIDC_ISSUER: "http://localhost:8180/realms/shipscope", OIDC_ALLOW_HTTP: "true" }).allowHttp).toBe(true);
     expect(() => authConfig({ ...env, SESSION_TTL_HOURS: "forever" })).toThrow(/SESSION_TTL_HOURS/);
+    expect(() => authConfig({ ...env, OIDC_ORGANIZATION: "Acme Corp" })).toThrow(/OIDC_ORGANIZATION must be an organization alias/);
   });
 });
 
@@ -68,9 +69,12 @@ describe("roles from the provider's claims", () => {
       name: "Mei Chen",
       email: "m@x.io",
       role: "viewer",
+      // A provider without organizations: everyone works in the default one.
+      organization: "default",
+      organizations: [{ organization: "default", role: "viewer" }],
     });
     expect(userFromClaims({ sub: "u-1", email: "m@x.io" }, settings)).toMatchObject({ username: "m@x.io", name: "m@x.io" });
-    expect(userFromClaims({ sub: "u-1" }, settings)).toEqual({ username: "u-1", name: "u-1", email: undefined, role: "viewer" });
+    expect(userFromClaims({ sub: "u-1" }, settings)).toMatchObject({ username: "u-1", name: "u-1", email: undefined, role: "viewer" });
     // A user cannot pose as the system in the audit log.
     expect(userFromClaims({ sub: "u-2", preferred_username: "Break-Glass", email: "bg@x.io" }, settings)).toMatchObject({ username: "bg@x.io" });
     expect(userFromClaims({ sub: "u-3", preferred_username: "shipscope" }, settings)).toMatchObject({ username: "u-3" });
@@ -110,18 +114,19 @@ describe("the Delivery Intelligence Suite identity service", () => {
     expect(roleFromClaims(inAcme([]), suite)).toBeNull();
   });
 
-  it("keeps out people of other organizations, whatever their roles", () => {
+  it("never gives a role in one organization for the roles of another", () => {
     expect(roleFromClaims(claims({ globex: orgRoles(["admin"]) }), suite)).toBeNull();
     expect(roleFromClaims(claims(["globex"], ["admin"]), suite)).toBeNull();
     expect(roleFromClaims(claims(null, ["admin"]), suite)).toBeNull();
     expect(userFromClaims(inAcme(["admin"]), suite)).toMatchObject({ username: "ola@acme.com", name: "Ola Nowak", role: "admin" });
   });
 
-  it("says why a person may not sign in: outside the organization, or without a role here", () => {
-    expect(refusalFromClaims(claims({ globex: orgRoles(["admin"]) }), suite)).toBe("not-member");
+  it("says why a person may not sign in: in no organization, or without a role in any", () => {
+    expect(refusalFromClaims(claims({ globex: orgRoles(["admin"]) }), suite)).toBeNull();
     expect(refusalFromClaims(claims(null, ["admin"]), suite)).toBe("not-member");
+    expect(refusalFromClaims(claims({ "Not An Alias": orgRoles(["admin"]) }), suite)).toBe("not-member");
     expect(refusalFromClaims(inAcme([]), suite)).toBe("no-role");
-    expect(refusalFromClaims(claims(["globex"]), suite)).toBe("not-member");
+    expect(refusalFromClaims(claims(["globex"]), suite)).toBe("no-role");
     expect(refusalFromClaims(inAcme(["viewer"]), suite)).toBeNull();
     expect(refusalFromClaims({ sub: "u-1" }, authConfig({ ...env, OIDC_VIEWER_ROLES: "shipscope-viewer" }))).toBe("no-role");
   });
@@ -144,7 +149,14 @@ describe("the Delivery Intelligence Suite identity service", () => {
       given_name: "Ola",
       family_name: "Test",
     };
-    expect(userFromClaims(idToken, suite)).toEqual({ username: "ola.test", name: "Ola Test", email: undefined, role: "editor" });
+    expect(userFromClaims(idToken, suite)).toEqual({
+      username: "ola.test",
+      name: "Ola Test",
+      email: undefined,
+      role: "editor",
+      organization: "acme",
+      organizations: [{ organization: "acme", role: "editor" }],
+    });
     expect(refusalFromClaims({ ...idToken, organization: undefined }, suite)).toBe("not-member");
   });
 
@@ -160,8 +172,14 @@ describe("the Delivery Intelligence Suite identity service", () => {
 
   describe("roles only per organization", () => {
     it("never takes the roles another organization gives", () => {
-      expect(roleFromClaims(claims({ acme: { groups: [] }, globex: orgRoles(["admin"]) }), suite)).toBeNull();
-      expect(refusalFromClaims(claims({ acme: { groups: [] }, globex: orgRoles(["admin"]) }), suite)).toBe("no-role");
+      const onlyGlobex = claims({ acme: { groups: [] }, globex: orgRoles(["admin"]) });
+      expect(roleFromClaims(onlyGlobex, suite)).toBeNull();
+      // Admin in globex only: works there, and acme, where the person has no role, is not offered.
+      expect(userFromClaims(onlyGlobex, suite)).toMatchObject({
+        role: "admin",
+        organization: "globex",
+        organizations: [{ organization: "globex", role: "admin" }],
+      });
     });
 
     it("gives a person admin in acme and viewer in globex the role of the configured organization", () => {
@@ -186,6 +204,30 @@ describe("the Delivery Intelligence Suite identity service", () => {
       expect(roleFromClaims(inAcme([1, "viewer", null]), suite)).toBe("viewer");
       // Keys every object has are not memberships.
       expect(refusalFromClaims(claims({}), authConfig({ ...env, OIDC_ORGANIZATION: "constructor" }))).toBe("not-member");
+    });
+
+    it("lists every organization with a role, sorted, and starts in the default one when the person has a role there", () => {
+      const three = claims({ globex: orgRoles(["viewer"]), acme: orgRoles(["admin"]), initech: orgRoles([]), umbrella: orgRoles(["editor"]) });
+      const memberships = [
+        { organization: "acme", role: "admin" },
+        { organization: "globex", role: "viewer" },
+        { organization: "umbrella", role: "editor" },
+      ];
+      expect(membershipsFromClaims(three, suite)).toEqual(memberships);
+      expect(roleFromClaims(three, suite, "umbrella")).toBe("editor");
+      expect(roleFromClaims(three, suite, "initech")).toBeNull();
+      expect(userFromClaims(three, authConfig({ ...env, ...suiteEnv, OIDC_ORGANIZATION: "umbrella" }))).toMatchObject({
+        role: "editor",
+        organization: "umbrella",
+        organizations: memberships,
+      });
+      // Not in the default organization (di): the first of theirs.
+      expect(userFromClaims(three, authConfig({ ...env, ...suiteEnv, OIDC_ORGANIZATION: "di" }))).toMatchObject({ role: "admin", organization: "acme" });
+    });
+
+    it("leaves out names that are not organization aliases", () => {
+      const odd = claims({ acme: orgRoles(["viewer"]), "../globex": orgRoles(["admin"]), "": orgRoles(["admin"]), ACME: orgRoles(["admin"]) });
+      expect(membershipsFromClaims(odd, suite)).toEqual([{ organization: "acme", role: "viewer" }]);
     });
 
     it("keeps reading the plain roles claim for a provider without an organization", () => {

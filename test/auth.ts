@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import type { Role } from "@shipscope/shared/types";
+import type { OrganizationMembership, Role } from "@shipscope/shared/types";
 import { randomBytes } from "node:crypto";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -8,17 +8,29 @@ import { SESSION_COOKIE } from "../src/auth/sessions.js";
 import { hashToken } from "../src/flags/sdk-auth.js";
 import type { PrismaClient } from "../src/generated/prisma/client.js";
 
-/** A session for `username` with `role`, as a sign-in through the provider would leave it; returns the Cookie header. */
+/**
+ * A session for `username` with `role`, as a sign-in through the provider would leave it; returns the Cookie header.
+ * Without `organization` it is a session older than organizations, which works in the default organization.
+ */
 export async function signIn(
   prisma: PrismaClient,
   role: Role,
   username = `e2e-${role}`,
-  extra: { subject?: string; breakGlass?: boolean } = {},
+  extra: { subject?: string; breakGlass?: boolean; organization?: string; organizations?: OrganizationMembership[] } = {},
 ): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   await prisma.session.create({
-    data: { id: hashToken(token), username, name: username, role, ...extra, createdAt: now, expiresAt: new Date(now.getTime() + 60 * 60_000) },
+    data: {
+      id: hashToken(token),
+      username,
+      name: username,
+      role,
+      ...extra,
+      organizations: extra.organizations?.map(({ organization, role }) => ({ organization, role })),
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + 60 * 60_000),
+    },
   });
   return `${SESSION_COOKIE}=${token}`;
 }
