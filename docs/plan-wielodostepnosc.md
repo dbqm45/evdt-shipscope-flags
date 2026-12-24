@@ -113,6 +113,12 @@ Każdy krok to osobny PR po sygnale właściciela; każdy krok z kodem kończy s
 4. **Dashboard.** Nazwa organizacji w pasku bocznym i okruchach, przełącznik w pasku górnym (tylko przy kilku
    organizacjach), po przełączeniu wczytanie danych od nowa; tryb demo bez zmian. Test w przeglądarce (axe-core)
    z przełącznikiem.
+   - Zrobione 2026-12-24: okruchy zaczynają się od organizacji sesji, pasek boczny pokazuje rolę z organizacją
+     („Admin · acme”), a `OrganizationSwitcher` w pasku górnym (lista `organizationOptions()`: tylko przy dwóch
+     i więcej organizacjach, bez trybu demo i break-glass) wywołuje `POST /api/session/organization`. Po zgodzie
+     serwera `StoreProvider` (z kluczem organizacji w `App.tsx`) startuje od nowa: dane, rola i menu suity są już
+     z nowej organizacji; odmowa zostaje przy bieżącej i pokazuje powód. Testy: ORG-UI-01–09, SHELL-ORG-01–02
+     i test w przeglądarce z dwiema organizacjami.
 5. **Dokumentacja.** README (organizacje, role w każdej), `CLAUDE.md`, `context/foundation/prd.md` (wielu
    organizacji nie ma już poza zakresem) i `implementation-status.md`, `docs/sdk-api.md` (poświadczenie należy do
    organizacji), `.env.example` (nowe znaczenie `OIDC_ORGANIZATION`); w dbqm45/pdi rozdział o flagach

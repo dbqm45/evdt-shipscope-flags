@@ -167,3 +167,28 @@ test("on a phone the flag table scrolls inside its card and the page passes axe"
   await check(t, tab, "Flags on a phone");
   await tab.page.close();
 });
+
+test("a person signed in to two organizations gets the organization switcher, and the page passes axe", async (t) => {
+  const tab = await openPage();
+  const { page } = tab;
+  // Signed in (GET /api/me), the rest of the API still down: the shell shows the person and their organizations.
+  const user = {
+    username: "a.kowalska",
+    name: "Anna Kowalska",
+    role: "admin",
+    organization: "acme",
+    organizations: [
+      { organization: "acme", role: "admin" },
+      { organization: "di", role: "viewer" },
+    ],
+  };
+  await page.route("**/api/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) }));
+  await page.goto(`${base}/`);
+  await page.getByRole("heading", { name: "Flags", level: 1 }).waitFor();
+  const select = page.getByRole("combobox", { name: "Organization" });
+  await select.waitFor();
+  assert.equal(await select.inputValue(), "acme");
+  assert.deepEqual(await select.locator("option").allTextContents(), ["acme — Admin", "di — Viewer"]);
+  await check(t, tab, "Flags with the organization switcher");
+  await page.close();
+});

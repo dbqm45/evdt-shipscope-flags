@@ -9,6 +9,7 @@ import { RoleSwitcher } from "../common/RoleSwitcher";
 import { SuiteIcon } from "../common/suiteIcons";
 import type { SuiteIconName } from "../common/suiteIconShapes";
 import { APP_NAME, initialsOf, NAV_ITEMS, pageFor } from "./nav";
+import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { SuiteSwitcher } from "./SuiteSwitcher";
 
 function Banner({ state, title, children, role }: { state: "problem" | "waiting"; title: string; children: ReactNode; role: "alert" | "status" }) {
@@ -53,8 +54,9 @@ function DataNotice() {
 
 /**
  * The suite's shell (F2 of the suite redesign): the sidebar with this application's pages and the person, the top bar
- * with the crumbs, the demo role picker and the suite's app switcher, then the page in one card. On a phone the
- * sidebar folds under the menu button (a checkbox, no script).
+ * with the crumbs (starting with the session's organization), the demo role picker, the organization switcher and the
+ * suite's app switcher, then the page in one card. On a phone the sidebar folds under the menu button (a checkbox, no
+ * script).
  */
 export function AppShell({ onLogout }: { onLogout: () => void }) {
   const { flags, user, role, currentUser, staleThresholdDays } = useStore();
@@ -107,7 +109,10 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
               <span className="dis-sidebar__user-name" title={user ? `${user.name} (${user.username})` : name}>
                 {name}
               </span>
-              <span className="dis-sidebar__user-role">{ROLE_LABEL[role]}</span>
+              <span className="dis-sidebar__user-role">
+                {ROLE_LABEL[role]}
+                {user?.organization && ` · ${user.organization}`}
+              </span>
             </span>
             <button type="button" className="dis-btn dis-btn--ghost dis-btn--sm" onClick={onLogout}>
               Sign out
@@ -119,6 +124,14 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
         <div className="dis-page">
           <header className="dis-topbar">
             <nav className="dis-crumbs" aria-label="Breadcrumb">
+              {user?.organization && (
+                <>
+                  {user.organization}
+                  <span className="dis-crumbs__sep" aria-hidden="true">
+                    /
+                  </span>
+                </>
+              )}
               {APP_NAME}
               <span className="dis-crumbs__sep" aria-hidden="true">
                 /
@@ -130,6 +143,8 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
             <div className="dis-topbar__right">
               {/* Demo mode only; a signed-in user's role comes from the identity provider. */}
               {!user && <RoleSwitcher />}
+              {/* With roles in several organizations: which one the session works in. */}
+              <OrganizationSwitcher />
               {/* The suite's app switcher, for a person signed in through the suite's identity service. */}
               <SuiteSwitcher enabled={!!user && !user.breakGlass} />
             </div>

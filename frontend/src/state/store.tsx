@@ -16,9 +16,18 @@ const DEMO_USER_BY_ROLE: Record<Role, string> = {
 
 /**
  * The dashboard's state: what the API sent (or the demo data when it cannot be reached) and the actions that change it.
- * `user` is the signed-in user; without one (demo mode) the role can be switched freely.
+ * `user` is the signed-in user; without one (demo mode) the role can be switched freely. `onUserChange` receives who they
+ * are after switching organization; the caller keys this provider by organization, so everything loads again there.
  */
-export function StoreProvider({ user = null, children }: { user?: SignedInUser | null; children: ReactNode }) {
+export function StoreProvider({
+  user = null,
+  onUserChange,
+  children,
+}: {
+  user?: SignedInUser | null;
+  onUserChange?: (user: SignedInUser) => void;
+  children: ReactNode;
+}) {
   const [loading, setLoading] = useState(true);
   const [demo, setDemo] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -65,11 +74,20 @@ export function StoreProvider({ user = null, children }: { user?: SignedInUser |
       setRole: (next) => {
         if (!user) setDemoRole(next);
       },
+      switchOrganization: async (organization) => {
+        if (!user) return { ok: false, reason: "Demo mode has no organizations." };
+        try {
+          onUserChange?.(await api.switchOrganization(organization));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, reason: failureReason(err) };
+        }
+      },
       user,
       currentUser,
       staleThresholdDays,
     };
-  }, [loading, demo, loadError, flags, services, auditLog, role, user, currentUser, staleThresholdDays]);
+  }, [loading, demo, loadError, flags, services, auditLog, role, user, onUserChange, currentUser, staleThresholdDays]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

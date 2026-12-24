@@ -135,6 +135,9 @@ export const api = {
   /** The suite's app switcher for the signed-in person: a list, or { apps: null } when there is no menu to show. */
   suiteApps: () => call<unknown>("/suite/apps"),
 
+  /** Moves the session to another of the person's organizations; returns who they are there (403 for any other). */
+  switchOrganization: (organization: string) => call<SignedInUser>("/session/organization", withBody("POST", { organization })),
+
   /** Where the browser goes to sign in through the identity provider. */
   loginUrl: `${API_BASE_URL}/auth/login`,
 
