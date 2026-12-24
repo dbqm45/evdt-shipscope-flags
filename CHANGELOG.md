@@ -3,6 +3,12 @@
 Notable changes to ShipScope Flags, newest first. Versions follow [Semantic Versioning](https://semver.org/) and are
 released automatically from [Conventional Commits](https://www.conventionalcommits.org/) (see `RELEASING.md`).
 
+## [0.7.16] - 2026-12-24
+
+### Added
+
+- **api:** isolate organizations with row-level security (#24)
+
 ## [0.7.15] - 2026-12-23
 
 ### Added
