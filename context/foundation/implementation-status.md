@@ -10,6 +10,7 @@ moves it; `docs/TODO.md` holds the planned work in detail. Status: **done**, **p
 | --- | --- | --- | --- |
 | FR-001 | Log in via SSO (organization's identity provider) | done | Any OIDC provider (`src/auth/`, `APP_URL`/`OIDC_*`): code flow with PKCE run by the API, server-side sessions, role from the provider's claims. Keycloak in docker compose for local tests; the organisation's provider is configured, not coded. With the suite's identity service (`OIDC_ORGANIZATION`) the top bar also has the suite's app switcher (`GET /api/suite/apps`, di-contract 0.38.0). |
 | FR-002 | Break-glass login for an Admin | done | Password kept in the organisation's secrets vault, only its scrypt hash on the server (`BREAK_GLASS_PASSWORD_HASH`, `npm run break-glass:new`); a one-hour Admin session, every use and failed attempt in the audit log and on the webhook, 5 attempts per 15 min per address. |
+| FR-018 | Several organizations on one installation, each seeing only its own data | done | `docs/plan-wielodostepnosc.md`, steps 1–4 (0.7.15–0.7.18): an `organization` column on every table, row-level security with `FORCE` and `scoped()` in `src/organization.ts`, organizations and the role in each from the ID token (`membershipsFromClaims()`), the session's organization (`POST /api/session/organization`, the top bar's switcher), credentials and webhooks per organization; `OIDC_ORGANIZATION` is the default organization. Isolation tests: `test/organizations.e2e-spec.ts`. |
 | FR-003 | Admin registers a service and gets a credential; lists services | done | `POST /api/services`, Services tab. Admin only, in the UI and on the server (a change needs Admin unless a route names another role, `AuthGuard`). |
 | FR-004 | — | — | Not used in `prd.md`. |
 | FR-005 | Admin revokes/rotates a service credential | done | `POST /api/services/:id/credential`: 24 h grace, or immediate revoke. |
@@ -36,6 +37,6 @@ moves it; `docs/TODO.md` holds the planned work in detail. Status: **done**, **p
 
 ## Non-goals and open questions
 
-Non-goals unchanged from `prd.md`. Open Question 1 (audit retention) is decided: entries are kept two years
+Non-goals as in `prd.md`; multiple organizations left them on 2026-12-24 (FR-018), projects inside one stay out. Open Question 1 (audit retention) is decided: entries are kept two years
 (`AUDIT_RETENTION_DAYS`, default 730) and older ones deleted daily by the API. Open Question 2 (validating FR-012
 across the pilot services) is still open.

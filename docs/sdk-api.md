@@ -82,10 +82,15 @@ curl -fsS -H "Authorization: Bearer $SHIPSCOPE_FLAGS_TOKEN" "https://flags.examp
 - Serwisy zarejestrowane przed wersją z poświadczeniami nie mają żadnego, dopóki Admin go nie wyda („Issue
   credential”).
 - Każda rejestracja i wymiana trafia do dziennika zmian.
+- **Organizacja.** Serwis należy do jednej organizacji, w której go zarejestrowano, a poświadczenie do serwisu.
+  Odpowiedź zawiera więc tylko flagi tej organizacji przypisane do serwisu. Ten sam klucz serwisu i te same klucze
+  flag mogą istnieć w kilku organizacjach; poświadczenie zawsze wskazuje swoją i nie da się nim odczytać innej.
+  Kontrakt (zapytanie i odpowiedź) jest taki sam z jedną organizacją i z wieloma.
 
 ### Wspólny token `SDK_TOKEN` (przestarzały)
 
 Wersja 0.3 używała jednego tokenu dla wszystkich serwisów, ustawianego zmienną `SDK_TOKEN` na serwerze. Nadal działa,
-jeśli zmienna jest ustawiona: daje dostęp do wszystkich flag (albo do flag jednego serwisu z `?service=`) i nie
-zapisuje check-inów. Zostanie usunięty w jednej z kolejnych wersji (zmiana niezgodna wstecz); po przełączeniu
-wszystkich serwisów na własne poświadczenia należy usunąć `SDK_TOKEN` z konfiguracji serwera.
+jeśli zmienna jest ustawiona: daje dostęp do wszystkich flag (albo do flag jednego serwisu z `?service=`) i nie zapisuje
+check-inów. Dotyczy tylko organizacji domyślnej (`OIDC_ORGANIZATION`). Zostanie usunięty w jednej z kolejnych wersji
+(zmiana niezgodna wstecz); po przełączeniu wszystkich serwisów na własne poświadczenia należy usunąć `SDK_TOKEN` z
+konfiguracji serwera.

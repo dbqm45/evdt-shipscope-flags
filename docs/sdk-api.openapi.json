@@ -55,7 +55,7 @@
       "serviceCredential": {
         "type": "http",
         "scheme": "bearer",
-        "description": "The service's own credential (ssf_…), issued once in the dashboard (Services) or by POST /api/services. After a rotation the previous credential keeps working for 24 hours. The deprecated shared SDK_TOKEN is also accepted while the server sets it."
+        "description": "The service's own credential (ssf_…), issued once in the dashboard (Services) or by POST /api/services. It belongs to the service's organization and reads only that organization's flags. After a rotation the previous credential keeps working for 24 hours. The deprecated shared SDK_TOKEN is also accepted while the server sets it, for the default organization only."
       }
     },
     "schemas": {

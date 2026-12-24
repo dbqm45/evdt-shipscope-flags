@@ -123,6 +123,12 @@ Każdy krok to osobny PR po sygnale właściciela; każdy krok z kodem kończy s
    organizacji nie ma już poza zakresem) i `implementation-status.md`, `docs/sdk-api.md` (poświadczenie należy do
    organizacji), `.env.example` (nowe znaczenie `OIDC_ORGANIZATION`); w dbqm45/pdi rozdział o flagach
    w `docs/instrukcja-uzytkownika.md`; w di-deploy opis zmiennych `env.example/release-control.env`.
+   - Zrobione 2026-12-24: PRD ma wymaganie FR-018 (wiele organizacji na jednej instalacji), a cel „bez wielu
+     organizacji” zawęża się do projektów wewnątrz organizacji; `implementation-status.md` ma wiersz FR-018,
+     `docs/sdk-api.md` i `docs/sdk-api.openapi.json` mówią, że poświadczenie czyta tylko flagi organizacji swojego
+     serwisu (kontrakt bez zmian), a wspólny `SDK_TOKEN` tylko organizacji domyślnej. README, `CLAUDE.md`
+     i `.env.example` opisały organizacje już w krokach 3 i 4. Instrukcja użytkownika w dbqm45/pdi i opis zmiennych
+     w dbqm45/di-deploy idą osobnymi PR-ami w tych repozytoriach.
 
 ## Czego plan nie robi
 

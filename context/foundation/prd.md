@@ -63,6 +63,7 @@ Both of the following must hold, always:
   > Socrates: No counter-argument considered viable. Resolution: kept as written — this is an organizational requirement, not a product choice up for debate.
 - FR-002: An Admin can log in via break-glass fallback credentials when the identity provider is unavailable. Priority: must-have
   > Socrates: Counter-argument considered: "building this properly (secrets vault, activation audit) is its own mini-project — could blow the 3-week timeline." Resolution: kept, scoped minimally — reuse the organization's existing secrets vault for the break-glass credential; no new tooling built for this in MVP.
+- FR-018: One installation serves several organizations (companies) of a shared identity provider. Each organization sees and changes only its own services, flags, audit log and settings; a person works in every organization where the identity provider gives them a role, one at a time, with the role they have in that one, and switches between them in the dashboard. A service credential belongs to one organization and reads only its flags. Priority: must-have (added 2026-12-24, for the pilot with outside companies: dbqm45/pdi `docs/plan-pilot-uzytkownikow.md`, decision 5; design in `docs/plan-wielodostepnosc.md`)
 
 ### Service management
 - FR-003: An Admin can register a new service (name/key → system issues a credential) and view the list of registered services. Priority: must-have
@@ -133,7 +134,7 @@ This rule has three parts:
 
 - **Business self-service toggle.** Non-engineering stakeholders cannot change flag state in MVP; this is deferred to v2. Rationale: keeps MVP access control to a single (engineer) persona, avoiding a second UX/permission surface before the core flow is proven.
 - **Gradual rollout percentage / per-user-segment targeting.** MVP flags are simple ON/OFF per environment, not percentage-based or user-segment-based. Rationale: the pain being solved is drift and centralization, not experimentation; percentage rollout is a distinct, larger feature.
-- **Multi-project / multi-organization structure.** MVP has one flat set of registered services, not separate projects or tenant boundaries. Rationale: unnecessary complexity for a 5-service pilot; can be introduced later if the system scales beyond the pilot.
+- **Multi-project structure.** Within an organization there is one flat set of registered services, not separate projects. Rationale: unnecessary complexity for a 5-service pilot; can be introduced later if the system scales beyond the pilot. (Organizations themselves are no longer a non-goal: FR-018, 2026-12-24.)
 - **Automatic, all-at-once build-time-to-runtime conversion.** Migrating a flag's read path is a deliberate, one-service-at-a-time rollout done by each service's own team, not a tool that rewrites code or forces every flag to convert simultaneously.
 
 ## Open Questions
