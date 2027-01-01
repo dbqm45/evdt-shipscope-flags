@@ -3,6 +3,12 @@
 Notable changes to ShipScope Flags, newest first. Versions follow [Semantic Versioning](https://semver.org/) and are
 released automatically from [Conventional Commits](https://www.conventionalcommits.org/) (see `RELEASING.md`).
 
+## [0.7.19] - 2027-01-01
+
+### Added
+
+- **api:** add operator command deleting a suite organization (#30)
+
 ## [0.7.18] - 2026-12-24
 
 ### Added
