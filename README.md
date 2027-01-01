@@ -202,6 +202,8 @@ Pełny opis kontraktu, kodów błędów i zalecanego zachowania klienta (pamię�
 
 Serwer przechowuje dane w bazie PostgreSQL wskazanej zmienną `DATABASE_URL`. Dane z pliku `data/state.json` używanego przez wersje przed 0.2.0 można przenieść do pustej bazy poleceniem `npm run db:import -- data/state.json`. Zasady opisane w punkcie 5 są egzekwowane także po stronie serwera, więc nie da się ich ominąć wywołaniem API. Domyślny adres webhooka powiadomień można podać zmienną `NOTIFY_WEBHOOK_URL`.
 
+Usunięcie organizacji suity (krok 3 planu `docs/plan-usuwanie-organizacji.md` w dbqm45/pdi) wykonuje tylko operator suity, w kontenerze API, po zamrożeniu organizacji w DI Identity (`org freeze`): `node dist/db/delete-organization.js <alias> --dry-run` pokazuje same liczby, a `node dist/db/delete-organization.js <alias> --confirm <alias>` usuwa flagi organizacji (z ich stanami w środowiskach i powiązaniami), serwisy (z ich zgłoszeniami), dziennik zmian, ustawienia i sesje. Osoba zalogowana w innej organizacji traci tylko możliwość przełączenia się na usuniętą. Polecenie odmawia organizacji domyślnej (`OIDC_ORGANIZATION`) i można je uruchomić ponownie.
+
 Adres `GET /api/health` pozwala sprawdzić, czy serwer działa i ma połączenie z bazą (odpowiedź 200, a przy niedostępnej bazie 503). Serwer ogranicza liczbę zapytań z jednego adresu: domyślnie 300 na minutę do API zarządzania i 600 na minutę do odczytu flag przez serwisy (zmienne `RATE_LIMIT_PER_MINUTE` i `RATE_LIMIT_SDK_PER_MINUTE`). Po przekroczeniu limitu odpowiada kodem 429 z nagłówkiem `Retry-After`. Gdy serwer stoi za serwerem pośredniczącym (np. nginx), zmienna `TRUST_PROXY` wskazuje, któremu ufać przy ustalaniu adresu klienta.
 
 ## 9. Ograniczenia obecnej wersji
