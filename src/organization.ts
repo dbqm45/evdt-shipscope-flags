@@ -130,3 +130,70 @@ export class UnownedRows implements OnApplicationBootstrap {
     this.logger.log(`Gave ${parts.join(", ")} without an organization to the default organization ${organization}`);
   }
 }
+
+/** What deleteOrganization removed, or would remove with a dry run. */
+export interface RemovedRows {
+  flags: number;
+  services: number;
+  bindings: number;
+  auditEntries: number;
+  settings: number;
+  sessions: number;
+  /** Sessions in another organization that listed this one among those the person may switch to. */
+  sessionsNarrowed: number;
+}
+
+const ALIAS = /^[a-z0-9][a-z0-9._-]{0,62}$/;
+
+/** Why deleteOrganization refused: the operator's mistake, nothing was read or removed. */
+export class OrganizationRemovalRefused extends Error {}
+
+/**
+ * Deletes a suite organization's rows (dbqm45/pdi docs/plan-usuwanie-organizacji.md, step 3): its flags (their
+ * environments and bindings go with them), services (with their check-ins), audit entries and settings, in one
+ * transaction under its own scope, then its sessions. A session elsewhere that lists it among the organizations the person
+ * may switch to loses that entry. Only the suite's operator runs it (src/db/delete-organization.ts), after DI Identity's
+ * `org freeze`: no sign-in carries the organization any more, so nothing writes it again. The default organization is
+ * refused; a dry run only counts; a second run finds nothing.
+ */
+export async function deleteOrganization(
+  db: Db,
+  organization: string,
+  { dryRun, defaultOrganization: home }: { dryRun: boolean; defaultOrganization: string | undefined },
+): Promise<RemovedRows> {
+  if (!ALIAS.test(organization)) throw new OrganizationRemovalRefused("The organization alias is lowercase letters, digits, dot, dash and underscore.");
+  if (!home) throw new OrganizationRemovalRefused("OIDC_ORGANIZATION is not set: without the suite's organizations there is nothing to delete.");
+  if (organization === home || organization === NO_SUITE_ORGANIZATION)
+    throw new OrganizationRemovalRefused(`${organization} is the default organization: it is never deleted.`);
+  return db.$transaction(async (tx) => {
+    await setScope(tx, { organization });
+    const where = { organization };
+    const listed = `[{"organization": ${JSON.stringify(organization)}}]`;
+    const counts = {
+      flags: await tx.flag.count({ where }),
+      services: await tx.service.count({ where }),
+      bindings: await tx.flagServiceBinding.count({ where }),
+      auditEntries: await tx.auditLogEntry.count({ where }),
+      settings: (await tx.notificationSettings.count({ where })) + (await tx.ruleSettings.count({ where })),
+      sessions: await tx.session.count({ where }),
+      sessionsNarrowed: Number(
+        (
+          await tx.$queryRaw<[{ n: bigint }]>`SELECT count(*) AS n FROM "Session"
+            WHERE "organization" IS DISTINCT FROM ${organization} AND "organizations" @> ${listed}::jsonb`
+        )[0].n,
+      ),
+    };
+    if (dryRun) return counts;
+    // Flags first: a binding keeps its service (onDelete: Restrict), and goes with its flag.
+    await tx.flag.deleteMany({ where });
+    await tx.service.deleteMany({ where });
+    await tx.auditLogEntry.deleteMany({ where });
+    await tx.notificationSettings.deleteMany({ where });
+    await tx.ruleSettings.deleteMany({ where });
+    await tx.session.deleteMany({ where });
+    await tx.$executeRaw`UPDATE "Session" SET "organizations" =
+        (SELECT coalesce(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements("organizations") e WHERE e->>'organization' <> ${organization})
+      WHERE "organization" IS DISTINCT FROM ${organization} AND "organizations" @> ${listed}::jsonb`;
+    return counts;
+  });
+}
